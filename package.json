@@ -1,0 +1,47 @@
+{
+  "name": "kepler",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "audit:a11y": "node scripts/axe-audit.mjs",
+    "audit:focus": "node scripts/focus-check.mjs",
+    "audit:layout": "node scripts/overflow-audit.mjs",
+    "audit:polish": "node scripts/polish-check.mjs",
+    "audit:contrast": "node scripts/contrast-check.mjs",
+    "audit:theme": "node scripts/theme-check.mjs",
+    "audit:e2e": "node scripts/final-check.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "5.3.0",
+    "@fontsource-variable/nunito": "5.3.0",
+    "@fontsource/atkinson-hyperlegible": "5.3.0",
+    "clsx": "2.1.1",
+    "lucide-react": "0.468.0",
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "tailwind-merge": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.5",
+    "@types/react": "19.0.3",
+    "@types/react-dom": "19.0.2",
+    "autoprefixer": "10.4.20",
+    "axe-core": "4.14.1",
+    "playwright-core": "1.65.2",
+    "postcss": "8.5.34",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.7.2"
+  },
+  "overrides": {
+    "postcss": "8.5.34"
+  }
+}
