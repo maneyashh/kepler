@@ -32,26 +32,64 @@ if (!signup.ok) {
 const rawCookie = signup.headers.getSetCookie()[0].split(";")[0];
 const [cookieName, cookieValue] = rawCookie.split("=");
 
-const onboarding = await fetch(`${BASE}/api/onboarding`, {
-  method: "POST",
-  headers: { "content-type": "application/json", cookie: rawCookie },
-  body: JSON.stringify({
-    grade: 10,
-    examDate: null,
-    settings: {
-      dyslexia: false,
-      readAloud: false,
-      highContrast: false,
-      reduceMotion: true,
-      lowBandwidth: false,
-      largeText: false,
-      language: "en",
-    },
-  }),
+async function api(path, body) {
+  const response = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: rawCookie },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  try {
+    return { ok: response.ok, status: response.status, body: JSON.parse(text) };
+  } catch {
+    return { ok: response.ok, status: response.status, body: { raw: text } };
+  }
+}
+
+const onboarding = await api("/api/onboarding", {
+  grade: 10,
+  examDate: null,
+  settings: {
+    dyslexia: false,
+    readAloud: false,
+    highContrast: false,
+    reduceMotion: true,
+    lowBandwidth: false,
+    largeText: false,
+    language: "en",
+  },
 });
 if (!onboarding.ok) {
-  console.error("onboarding failed", await onboarding.text());
+  console.error("onboarding failed", JSON.stringify(onboarding.body));
   process.exit(1);
+}
+
+// Give the fresh account an honest activity trail so Today and Progress show
+// real content rather than an empty shell.
+for (const [chapterId, correctRate] of [
+  ["10-real-numbers", 0.9],
+  ["10-polynomials", 0.65],
+  ["10-trigonometry", 0.8],
+  ["10-quadratics", 0.2],
+]) {
+  await api("/api/study/event", { type: "notes_view", chapterId });
+  const practice = await api("/api/practice", { chapterId, count: 10 });
+  const items = (practice.body.items ?? []).filter((item) => typeof item.answerIndex === "number");
+  for (const item of items) {
+    const chooseCorrect = Math.random() < correctRate;
+    const answerIndex = chooseCorrect
+      ? item.answerIndex
+      : (item.answerIndex + 1) % item.options.length;
+    await api("/api/quiz/answer", { itemId: item.id, answerIndex, ms: 4200 });
+    if (Math.random() < 0.5) {
+      await api("/api/study/event", {
+        type: "practice_solved",
+        chapterId,
+        itemId: item.id,
+        topic: item.topic,
+      });
+    }
+  }
 }
 
 const browser = await chromium.launch({
@@ -121,68 +159,86 @@ async function axe(page, name) {
 {
   const { context, page } = await newPage();
   await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
-  await shot(page, "03-dashboard");
-  await axe(page, "dashboard");
+  await shot(page, "03-today");
+  await axe(page, "today");
 
   await page.goto(`${BASE}/app/chapters`, { waitUntil: "networkidle" });
   await shot(page, "04-chapters");
+  await axe(page, "chapters");
 
-  await page.goto(`${BASE}/app/learn/10-real-hcf`, { waitUntil: "networkidle" });
-  await shot(page, "05-learn-intro");
+  await page.goto(`${BASE}/app/chapters/10-real-numbers/notes`, { waitUntil: "networkidle" });
+  await shot(page, "05-notes");
+  await axe(page, "notes");
 
-  // Expand the worked example, then start practice.
-  for (let i = 0; i < 4; i += 1) {
-    const next = page.getByRole("button", { name: /show next step/i });
-    if (await next.count()) await next.click();
+  await page.goto(`${BASE}/app/chapters/10-real-numbers/notes#formulas`, { waitUntil: "networkidle" });
+  await shot(page, "06-formula-sheet", false);
+
+  await page.goto(`${BASE}/app/chapters/10-real-numbers/map`, { waitUntil: "networkidle" });
+  await shot(page, "07-mind-map");
+  await axe(page, "mind-map");
+
+  await page.goto(`${BASE}/app/practice`, { waitUntil: "networkidle" });
+  await shot(page, "08-practice");
+  await axe(page, "practice");
+
+  await page.goto(`${BASE}/app/practice/run?chapter=10-real-numbers`, { waitUntil: "networkidle" });
+  await page.waitForSelector("text=Level", { timeout: 20000 });
+  await shot(page, "09-practice-question", false);
+  const hint = page.getByRole("button", { name: /hint/i });
+  if (await hint.count()) {
+    await hint.first().click();
+    await page.waitForTimeout(400);
   }
-  await page.getByRole("button", { name: /start practice/i }).click();
-  await page.waitForSelector("input#answer", { timeout: 15000 });
-  await shot(page, "06-question", false);
-  await page.getByRole("button", { name: /need a hint/i }).click();
-  await shot(page, "07-hint", false);
-  await page.fill("input#answer", "6");
-  await page.getByRole("button", { name: /^check/i }).click();
-  await page.waitForTimeout(900);
-  await shot(page, "08-feedback", false);
-  await axe(page, "question-feedback");
+  const reveal = page.getByRole("button", { name: /show solution/i });
+  if (await reveal.count()) {
+    await reveal.first().click();
+    await page.waitForTimeout(600);
+    await shot(page, "10-practice-solution", false);
+    await axe(page, "practice-solution");
+  }
 
-  await page.goto(`${BASE}/app/review`, { waitUntil: "networkidle" });
-  await shot(page, "09-review");
+  await page.goto(`${BASE}/app/practice/paper`, { waitUntil: "networkidle" });
+  await shot(page, "11-paper-catalog");
+  await axe(page, "paper-catalog");
+
+  const startPaper = page.getByRole("link", { name: /start timed paper/i }).first();
+  if (await startPaper.count()) {
+    await startPaper.click();
+    await page.waitForSelector("text=Reading time", { timeout: 20000 });
+    await shot(page, "12-paper-reading", false);
+    await axe(page, "paper-reading");
+  }
 
   await page.goto(`${BASE}/app/progress`, { waitUntil: "networkidle" });
-  await shot(page, "10-progress");
-
-  // Diagnostic: auto-starts, one item per concept, then ranks the gaps.
-  await page.goto(`${BASE}/app/diagnose/10-trigonometry`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(900);
-  await shot(page, "15-diagnose-question", false);
-  await axe(page, "diagnostic");
-  for (let i = 0; i < 2; i += 1) {
-    const input = page.locator("input#answer");
-    if (await input.count()) {
-      await input.fill("0");
-      await page.getByRole("button", { name: /^check/i }).click();
-    } else {
-      await page.locator("button.group").first().click();
-    }
-    await page.waitForTimeout(800);
-    const advance = page.getByRole("button", { name: /next question|finish session/i });
-    if (await advance.count()) {
-      await advance.click();
-      await page.waitForTimeout(500);
-    }
-  }
-  await shot(page, "16-diagnose-done");
+  await shot(page, "13-progress");
+  await axe(page, "progress");
 
   // Accessibility preferences: high contrast + dyslexia + large text.
   await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /reading and access/i }).click();
   await page.waitForTimeout(300);
-  await shot(page, "11-access-panel", false);
+  await shot(page, "14-access-panel", false);
   await page.getByRole("switch", { name: /high contrast/i }).click();
   await page.getByRole("switch", { name: /dyslexia/i }).click();
   await page.keyboard.press("Escape");
-  await shot(page, "12-high-contrast-dyslexia");
+  await shot(page, "15-high-contrast-dyslexia");
+
+  // Reset accessibility preferences so later shots use the default theme.
+  await page.getByRole("button", { name: /reading and access/i }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole("switch", { name: /high contrast/i }).click();
+  await page.getByRole("switch", { name: /dyslexia/i }).click();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+
+  // Pip dock
+  await page.goto(`${BASE}/app/practice`, { waitUntil: "networkidle" });
+  const pip = page.getByRole("button", { name: /open pip study companion/i });
+  if (await pip.count()) {
+    await pip.click();
+    await page.waitForTimeout(400);
+    await shot(page, "16-pip-dock", false);
+  }
 
   await context.close();
 }
@@ -191,11 +247,10 @@ async function axe(page, name) {
 {
   const { context, page } = await newPage({ width: 390, height: 844 });
   await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
-  await shot(page, "13-mobile-dashboard");
-  await page.goto(`${BASE}/app/learn/10-quad-formula`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /start practice/i }).click();
-  await page.waitForSelector("input#answer", { timeout: 15000 });
-  await shot(page, "14-mobile-question", false);
+  await shot(page, "17-mobile-today", false);
+  await page.goto(`${BASE}/app/practice/run?chapter=10-real-numbers`, { waitUntil: "networkidle" });
+  await page.waitForSelector("text=Level", { timeout: 20000 });
+  await shot(page, "18-mobile-practice", false);
   await context.close();
 }
 

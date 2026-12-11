@@ -1,15 +1,7 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, ready, schema } from "@/lib/db";
 import { newId, clamp } from "@/lib/utils";
-import {
-  conceptsForGrade,
-  getChapter,
-  getConcept,
-  getItem,
-  type Concept,
-  type ContentItem,
-  type Grade,
-} from "@/content";
+import { conceptsForGrade, type Concept, type ContentItem, type Grade } from "@/content";
 import { verifyItem } from "@/lib/math/verify";
 
 export type MasteryRow = typeof schema.mastery.$inferSelect;
@@ -76,6 +68,17 @@ export async function getMasteryForGrade(userId: string, grade: Grade): Promise<
       };
     })
     .sort((a, b) => a.concept.chapterNo - b.concept.chapterNo);
+}
+
+export async function getChapterMastery(userId: string, grade: Grade) {
+  const mastery = await getMasteryForGrade(userId, grade);
+  const chaptersMap = new Map<string, MasteryView[]>();
+  for (const row of mastery) {
+    const rows = chaptersMap.get(row.concept.chapterId) ?? [];
+    rows.push(row);
+    chaptersMap.set(row.concept.chapterId, rows);
+  }
+  return { mastery, chaptersMap };
 }
 
 export async function recordAttempt(input: {
@@ -174,253 +177,47 @@ export async function recordAttempt(input: {
   };
 }
 
-export type PlanTask = {
-  conceptId: string;
-  kind: "review" | "repair" | "learn";
-  title: string;
-  chapterTitle: string;
-  reason: string;
-  minutes: number;
-  estimate: number;
-};
-
-export async function buildPlan(userId: string, grade: Grade): Promise<PlanTask[]> {
-  const rows = await getMasteryMap(userId);
-  const all = conceptsForGrade(grade);
-  const now = Date.now();
-
-  const due = all
-    .filter((concept) => {
-      const row = rows.get(concept.id);
-      return row?.nextReview && row.nextReview.getTime() <= now && row.evidence > 0;
-    })
-    .sort((a, b) => {
-      const ra = rows.get(a.id)?.nextReview?.getTime() ?? 0;
-      const rb = rows.get(b.id)?.nextReview?.getTime() ?? 0;
-      return ra - rb;
-    });
-
-  const weak = all
-    .filter((concept) => {
-      const row = rows.get(concept.id);
-      return row && row.evidence > 0 && row.estimate < 0.68 && !due.includes(concept);
-    })
-    .sort((a, b) => (rows.get(a.id)?.estimate ?? 0) - (rows.get(b.id)?.estimate ?? 0));
-
-  const fresh = all
-    .filter((concept) => {
-      const row = rows.get(concept.id);
-      return !row || row.evidence === 0;
-    })
-    .sort((a, b) => a.chapterNo - b.chapterNo);
-
-  const tasks: PlanTask[] = [];
-
-  for (const concept of due.slice(0, 1)) {
-    const row = rows.get(concept.id)!;
-    tasks.push({
-      conceptId: concept.id,
-      kind: "review",
-      title: concept.title,
-      chapterTitle: concept.chapterTitle,
-      reason: "Due for retrieval — this is how it stays learned.",
-      minutes: Math.min(concept.minutes, 10),
-      estimate: row.estimate,
-    });
-  }
-
-  for (const concept of weak.slice(0, 2)) {
-    const row = rows.get(concept.id)!;
-    tasks.push({
-      conceptId: concept.id,
-      kind: "repair",
-      title: concept.title,
-      chapterTitle: concept.chapterTitle,
-      reason:
-        row.estimate < 0.35
-          ? "Shaky evidence — rebuild the idea before moving on."
-          : "Close, but hints are still doing too much work.",
-      minutes: concept.minutes,
-      estimate: row.estimate,
-    });
-  }
-
-  for (const concept of fresh) {
-    if (tasks.length >= 3) break;
-    tasks.push({
-      conceptId: concept.id,
-      kind: "learn",
-      title: concept.title,
-      chapterTitle: concept.chapterTitle,
-      reason: "New concept, next in sequence.",
-      minutes: concept.minutes,
-      estimate: 0.15,
-    });
-  }
-
-  return tasks.slice(0, 3);
-}
-
-export async function dueReviewConcepts(userId: string, grade: Grade) {
-  const rows = await getMasteryMap(userId);
-  const now = Date.now();
-  return conceptsForGrade(grade).filter((concept) => {
-    const row = rows.get(concept.id);
-    return row?.nextReview && row.nextReview.getTime() <= now && row.evidence > 0;
-  });
-}
-
-export async function startRun(
-  userId: string,
-  grade: Grade,
-  kind: string,
-  conceptId?: string,
-  chapterId?: string,
-) {
-  await ready();
-  let items: ContentItem[] = [];
-  let runConceptId = conceptId ?? "review";
-
-  if (kind === "review") {
-    if (conceptId) {
-      const concept = getConcept(conceptId);
-      if (!concept || concept.grade !== grade) throw new Error("Concept not found.");
-      runConceptId = concept.id;
-      const ordered = [...concept.items].sort((a, b) => b.difficulty - a.difficulty);
-      items = ordered.slice(0, 2);
-    } else {
-      const due = await dueReviewConcepts(userId, grade);
-      for (const concept of due.slice(0, 4)) {
-        const shuffled = [...concept.items].sort((a, b) => b.difficulty - a.difficulty);
-        items.push(shuffled[0]);
-      }
-    }
-    if (!items.length) {
-      if (conceptId) {
-        const concept = getConcept(conceptId);
-        if (!concept) throw new Error("Concept not found.");
-        items = concept.items.slice(0, 2);
-        runConceptId = concept.id;
-      } else {
-        const concepts = conceptsForGrade(grade);
-        items = concepts.slice(0, 3).map((concept) => concept.items[0]);
-        runConceptId = "review";
-      }
-    }
-  } else if (kind === "diagnose" && !conceptId) {
-    const pool = (chapterId ? (getChapter(chapterId)?.concepts ?? []) : conceptsForGrade(grade))
-      .filter((concept) => concept.grade === grade)
-      .sort((a, b) => a.chapterNo - b.chapterNo || a.code.localeCompare(b.code));
-    if (!pool.length) throw new Error("Nothing to diagnose.");
-    const take = Math.min(8, pool.length);
-    const stride = pool.length / take;
-    items = Array.from({ length: take }, (_, position) => {
-      const concept = pool[Math.floor(position * stride)];
-      const sorted = [...concept.items].sort((a, b) => a.difficulty - b.difficulty);
-      return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length / 2))];
-    });
-    runConceptId = chapterId ? `diagnostic:${chapterId}` : "diagnostic";
-  } else {
-    const concept = conceptId ? getConcept(conceptId) : undefined;
-    if (!concept || concept.grade !== grade) throw new Error("Concept not found.");
-    runConceptId = concept.id;
-    if (kind === "diagnose") {
-      const sorted = [...concept.items].sort((a, b) => a.difficulty - b.difficulty);
-      const picks = [0, Math.floor(sorted.length / 2), sorted.length - 1];
-      items = [...new Set(picks)].map((index) => sorted[index]);
-    } else {
-      items = [...concept.items];
-    }
-  }
-
-  const run = {
-    id: newId("run"),
-    userId,
-    conceptId: runConceptId,
-    kind,
-    itemIds: items.map((item) => item.id),
-    cursor: 0,
-    correctCount: 0,
-    hintsTotal: 0,
-    state: "active",
-    startedAt: new Date(),
-    completedAt: null,
-  };
-  await db.insert(schema.runs).values(run);
-  return { run, items };
-}
-
-export async function getRun(userId: string, runId: string) {
-  await ready();
-  const rows = await db
-    .select()
-    .from(schema.runs)
-    .where(and(eq(schema.runs.id, runId), eq(schema.runs.userId, userId)))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
-export async function answerRun(input: {
-  userId: string;
-  runId: string;
-  itemId: string;
-  answer: string;
-  hints: number;
-  ms: number;
-}) {
-  await ready();
-  const run = await getRun(input.userId, input.runId);
-  if (!run) throw new Error("Run not found.");
-  if (!run.itemIds.includes(input.itemId)) throw new Error("Item is not part of this run.");
-  const found = getItem(input.itemId);
-  if (!found) throw new Error("Item not found.");
-
-  const result = await recordAttempt({
-    userId: input.userId,
-    runId: run.id,
-    item: found.item,
-    concept: found.concept,
-    answer: input.answer,
-    hints: input.hints,
-    ms: input.ms,
-  });
-
-  await db
-    .update(schema.runs)
-    .set({
-      cursor: Math.min(run.cursor + 1, run.itemIds.length),
-      correctCount: run.correctCount + (result.correct ? 1 : 0),
-      hintsTotal: run.hintsTotal + input.hints,
-    })
-    .where(eq(schema.runs.id, run.id));
-
-  return result;
-}
-
-export async function finishRun(userId: string, runId: string) {
-  await ready();
-  const run = await getRun(userId, runId);
-  if (!run) throw new Error("Run not found.");
-  const completedAt = new Date();
-  await db
-    .update(schema.runs)
-    .set({ state: "done", completedAt })
-    .where(eq(schema.runs.id, run.id));
-  return { ...run, state: "done", completedAt };
-}
-
 export async function recentAttempts(userId: string, limit = 12) {
   await ready();
-  const rows = await db
+  return db
     .select()
     .from(schema.attempts)
     .where(eq(schema.attempts.userId, userId))
-    .orderBy(schema.attempts.createdAt)
+    .orderBy(desc(schema.attempts.createdAt))
     .limit(limit);
-  return rows.reverse();
 }
 
-export async function dueCount(userId: string, grade: Grade) {
-  const due = await dueReviewConcepts(userId, grade);
-  return due.length;
+export type ActivityEvent = typeof schema.events.$inferSelect;
+
+export async function logEvent(
+  userId: string,
+  type: string,
+  meta: Record<string, unknown> = {},
+) {
+  await ready();
+  await db.insert(schema.events).values({
+    id: newId("evt"),
+    userId,
+    type,
+    meta,
+  });
+}
+
+export async function getEvents(userId: string, limit = 500): Promise<ActivityEvent[]> {
+  await ready();
+  return db
+    .select()
+    .from(schema.events)
+    .where(eq(schema.events.userId, userId))
+    .orderBy(desc(schema.events.createdAt))
+    .limit(limit);
+}
+
+export function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }

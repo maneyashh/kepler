@@ -54,7 +54,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setPending(false);
         return;
       }
-      router.push(mode === "signup" ? "/onboarding" : data.onboarded ? "/app" : "/onboarding");
+      router.push("/app");
       router.refresh();
     } catch {
       setError("Could not reach the server. Try again.");

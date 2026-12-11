@@ -44,14 +44,15 @@ export function AuthShell({
             The gap is never the whole chapter.
           </h2>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-mute">
-            It is one broken step. Kepler finds it, teaches it, and makes sure it stays fixed.
+            It is one idea that did not connect. Kepler shows you the idea, then gives you an honest
+            check and practice that mixes the chapter the way an exam does.
           </p>
           <ul className="mt-6 space-y-3">
             {[
-              "Diagnose the exact concept, not the chapter",
-              "Learn by solving, with hints that fade",
-              "Clear the full worksheet before moving on",
-              "Re-check sooner when shaky, later when solid",
+              "Notes and a formula sheet for every chapter",
+              "A mind map that shows how the ideas connect",
+              "A fresh, chapter-wise practice set every time",
+              "Full 80-mark papers with a real 3-hour clock",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2.5 text-sm text-mute">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint/15 text-mint">

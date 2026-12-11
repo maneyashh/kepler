@@ -104,6 +104,20 @@ export const attempts = pgTable("attempts", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const paperAttempts = pgTable("paper_attempts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  paperId: text("paper_id").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  readingEndsAt: timestamp("reading_ends_at", { withTimezone: true }).notNull(),
+  writingEndsAt: timestamp("writing_ends_at", { withTimezone: true }).notNull(),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  state: text("state").notNull().default("active"),
+  answers: jsonb("answers").$type<Record<string, string>>(),
+});
+
 export const events = pgTable("events", {
   id: text("id").primaryKey(),
   userId: text("user_id"),

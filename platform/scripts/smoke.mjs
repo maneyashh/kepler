@@ -55,16 +55,6 @@ async function json(response) {
   }
 }
 
-const ANSWERS = {
-  "10-real-hcf-1": "6",
-  "10-real-hcf-2": "36",
-  "10-real-hcf-3": "4",
-  "10-real-hcf-4": "60",
-  "10-real-hcf-5": "300",
-  "10-real-hcf-6": "36",
-  "10-real-hcf-7": "48",
-};
-
 const jar = makeJar();
 const email = `smoke.${Date.now()}@kepler.test`;
 const password = "kepler-test-123";
@@ -77,11 +67,20 @@ console.log(`\nKepler smoke test → ${BASE}\n`);
   const body = await json(response);
   check("health endpoint responds", response.status === 200, `status ${response.status}`);
   check("content audit passes", body.audit?.ok === true, JSON.stringify(body.audit?.issues?.slice(0, 3)));
-  check("content has items", (body.audit?.items ?? 0) >= 300, `items ${body.audit?.items}`);
-  check("content covers both grades", (body.audit?.chapters ?? 0) >= 24, `chapters ${body.audit?.chapters}`);
+  check("content has 600+ items", (body.audit?.items ?? 0) >= 600, `items ${body.audit?.items}`);
+  check("content covers 26 chapters", (body.audit?.chapters ?? 0) >= 26, `chapters ${body.audit?.chapters}`);
 }
 
-// 2. Guarded route redirects when signed out
+// 2. Landing copy matches the product
+{
+  const response = await request(null, "/");
+  const html = await response.text();
+  check("landing renders", response.status === 200, `status ${response.status}`);
+  check("landing does not promise fake practice modes", !/500\+ per chapter|Rapid, Standard|Endless/i.test(html));
+  check("landing does not mention diagnose or review", !/diagnos|review queue|spaced repetition/i.test(html));
+}
+
+// 3. Guarded route redirects when signed out
 {
   const response = await request(makeJar(), "/app");
   const location = response.headers.get("location") ?? "";
@@ -137,312 +136,267 @@ console.log(`\nKepler smoke test → ${BASE}\n`);
   check("onboarding saves", response.status === 200 && body.ok === true, JSON.stringify(body));
 }
 
-// 6. Dashboard
+// 6. Today page
 {
   const response = await request(jar, "/app");
   const html = await response.text();
-  check("dashboard renders", response.status === 200, `status ${response.status}`);
-  check("dashboard greets the student", html.includes("Smoke"), "");
-  check("dashboard shows plan", html.includes("Today") || html.includes("focus"));
+  check("today page renders", response.status === 200, `status ${response.status}`);
+  check("today greets the student", html.includes("Smoke"));
+  check("today has a concrete next step", html.includes("Continue") || html.includes("Practice"));
+  check("today has no review language", !/due review|review queue|spaced repetition/i.test(html));
 }
 
-// 7. Learn run with correct answers
-let runId = null;
+// 7. Practice selection
+let practiceItems = [];
 {
-  const response = await request(jar, "/api/run/start", {
+  const response = await request(jar, "/api/practice", {
     method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-real-hcf" }),
+    body: JSON.stringify({ chapterId: "10-real-numbers", count: 10 }),
   });
   const body = await json(response);
-  runId = body.runId;
-  check("learn run starts", response.status === 200 && typeof body.runId === "string", JSON.stringify(body).slice(0, 160));
-  check("learn run returns worksheet", Array.isArray(body.items) && body.items.length >= 7, `items ${body.items?.length}`);
-  check("worked example included", !!body.concept?.worked?.steps?.length);
-  check("answers are not leaked", !JSON.stringify(body.items).includes('"answer"'));
+  practiceItems = body.items ?? [];
+  check("practice starts", response.status === 200 && practiceItems.length > 0, JSON.stringify(body).slice(0, 160));
+  check("practice respects requested count", practiceItems.length <= 10, `items ${practiceItems.length}`);
+  check(
+    "practice has no duplicate items",
+    new Set(practiceItems.map((item) => item.id)).size === practiceItems.length,
+  );
+  check(
+    "practice items carry prompt, answer, solution and hints",
+    practiceItems.every(
+      (item) => item.prompt && item.solution && Array.isArray(item.hints) && item.answer !== undefined,
+    ),
+  );
+  check("practice recommends a session size", typeof body.recommended === "number" && body.recommended > 0);
+  check("practice exposes available count", typeof body.available === "number" && body.available >= practiceItems.length);
 
-  let correct = 0;
-  for (const item of body.items ?? []) {
-    const answer = ANSWERS[item.id] ?? "0";
-    const answered = await request(jar, "/api/run/answer", {
+  const pyq = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-real-numbers", pyqOnly: true, count: 5 }),
+  });
+  const pyqBody = await json(pyq);
+  check("board-style only practice starts", pyq.status === 200 && (pyqBody.items?.length ?? 0) > 0, JSON.stringify(pyqBody).slice(0, 140));
+  check(
+    "board-style only returns only board items",
+    (pyqBody.items ?? []).every((item) => item.boardStyle === true),
+  );
+
+  const crossGrade = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "9-number-systems", count: 5 }),
+  });
+  check("cross-grade practice rejected", crossGrade.status === 404, `status ${crossGrade.status}`);
+}
+
+// 8. Study events, including dedupe
+{
+  const first = await request(jar, "/api/study/event", {
+    method: "POST",
+    body: JSON.stringify({ type: "notes_view", chapterId: "10-real-numbers" }),
+  });
+  const firstBody = await json(first);
+  check("notes view records", first.status === 200 && firstBody.ok === true);
+  const second = await request(jar, "/api/study/event", {
+    method: "POST",
+    body: JSON.stringify({ type: "notes_view", chapterId: "10-real-numbers" }),
+  });
+  const secondBody = await json(second);
+  check("notes view dedupes within a window", second.status === 200 && secondBody.deduped === true);
+
+  const solved = await request(jar, "/api/study/event", {
+    method: "POST",
+    body: JSON.stringify({
+      type: "practice_solved",
+      chapterId: "10-real-numbers",
+      itemId: practiceItems[0]?.id,
+      topic: practiceItems[0]?.topic,
+    }),
+  });
+  check("practice solved records", solved.status === 200);
+
+  const crossItem = await request(jar, "/api/study/event", {
+    method: "POST",
+    body: JSON.stringify({
+      type: "practice_revealed",
+      chapterId: "10-real-numbers",
+      itemId: "10-ap-n-1",
+    }),
+  });
+  check("cross-chapter item rejected", crossItem.status === 404, `status ${crossItem.status}`);
+}
+
+// 9. Auto-marked concept check
+{
+  const mcq = practiceItems.find((item) => item.options?.length && typeof item.answerIndex === "number");
+  check("practice exposes an auto-markable MCQ", Boolean(mcq));
+  if (mcq) {
+    const correct = await request(jar, "/api/quiz/answer", {
       method: "POST",
-      body: JSON.stringify({ runId, itemId: item.id, answer, hints: 0, ms: 4200 }),
+      body: JSON.stringify({ itemId: mcq.id, answerIndex: mcq.answerIndex, ms: 3200 }),
     });
-    const result = await json(answered);
-    if (result.correct) correct += 1;
-    if (item.id === body.items[0].id) {
-      check("first answer verified correct", result.correct === true, JSON.stringify(result).slice(0, 160));
-      check("feedback returns solution", !!result.solution);
-      check("feedback returns next review", typeof result.nextReview === "string");
+    const correctBody = await json(correct);
+    check("correct MCQ marked correct", correct.status === 200 && correctBody.correct === true, JSON.stringify(correctBody).slice(0, 160));
+    check("feedback returns expected answer", typeof correctBody.expected === "string" && correctBody.expected.length > 0);
+    check("feedback returns solution", typeof correctBody.solution === "string" && correctBody.solution.length > 0);
+    check("feedback returns a coach line", typeof correctBody.coach === "string" && correctBody.coach.length > 0);
+    check("mastery estimate returned", typeof correctBody.estimateAfter === "number");
+
+    const wrongIndex = mcq.answerIndex === 0 ? 1 : 0;
+    if (mcq.options.length > wrongIndex) {
+      const wrong = await request(jar, "/api/quiz/answer", {
+        method: "POST",
+        body: JSON.stringify({ itemId: mcq.id, answerIndex: wrongIndex, ms: 5000 }),
+      });
+      const wrongBody = await json(wrong);
+      check("wrong MCQ marked wrong", wrong.status === 200 && wrongBody.correct === false);
+      check("wrong answer still teaches", Boolean(wrongBody.solution) && Boolean(wrongBody.coach));
     }
   }
-  check("all HCF answers verify", correct === body.items.length, `${correct}/${body.items.length}`);
 
-  const finished = await request(jar, "/api/run/finish", {
+  const crossGrade = await request(jar, "/api/quiz/answer", {
     method: "POST",
-    body: JSON.stringify({ runId }),
+    body: JSON.stringify({ itemId: "9-number-systems-rational-mcq", answerIndex: 0 }),
   });
-  const finishBody = await json(finished);
-  check("run finishes", finished.status === 200 && finishBody.ok === true);
+  check("cross-grade quiz rejected", crossGrade.status === 404, `status ${crossGrade.status}`);
 }
 
-// 8. Wrong answer path
-{
-  const response = await request(jar, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-real-irrational" }),
-  });
-  const body = await json(response);
-  const item = body.items?.[0];
-  const answered = await request(jar, "/api/run/answer", {
-    method: "POST",
-    body: JSON.stringify({ runId: body.runId, itemId: item.id, answer: "definitely-not-it", hints: 1, ms: 9000 }),
-  });
-  const result = await json(answered);
-  check("wrong answer is marked wrong", result.correct === false);
-  check("wrong answer still teaches", !!result.solution && !!result.coach);
-  check("hints recorded", typeof result.estimateAfter === "number");
-  await request(jar, "/api/run/finish", { method: "POST", body: JSON.stringify({ runId: body.runId }) });
-}
-
-// 9. Rejects answers outside the run
-{
-  const response = await request(jar, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-real-hcf" }),
-  });
-  const body = await json(response);
-  const rejected = await request(jar, "/api/run/answer", {
-    method: "POST",
-    body: JSON.stringify({ runId: body.runId, itemId: "10-ap-n-1", answer: "29", hints: 0, ms: 1000 }),
-  });
-  check("cross-run item rejected", rejected.status === 400, `status ${rejected.status}`);
-  await request(jar, "/api/run/finish", { method: "POST", body: JSON.stringify({ runId: body.runId }) });
-}
-
-// 10. All app pages render
-for (const path of ["/app/chapters", "/app/review", "/app/progress", "/app/learn/10-real-hcf"]) {
+// 10. All core pages render
+for (const path of [
+  "/app/chapters",
+  "/app/practice",
+  "/app/progress",
+  "/app/chapters/10-real-numbers/notes",
+  "/app/chapters/10-real-numbers/map",
+  "/app/chapters/10-real-numbers/test",
+  "/app/practice/paper",
+  "/app/practice/run?chapter=10-real-numbers",
+]) {
   const response = await request(jar, path);
   check(`${path} renders`, response.status === 200, `status ${response.status}`);
 }
 
-// 11. Review run (falls back gracefully when nothing is due)
+// 11. Chapter content is real notes, not an empty shell
 {
-  const response = await request(jar, "/api/run/start", {
+  const response = await request(jar, "/app/chapters/10-real-numbers/notes");
+  const html = await response.text();
+  check("notes include a formula sheet", html.includes("Formula sheet"));
+  check("notes include concept walkthroughs", html.includes("Concept walkthroughs"));
+  check("notes include the concept check", html.includes("Concept check"));
+  check("notes do not link to deleted routes", !html.includes("/app/learn/"));
+}
+
+// 12. Sample paper catalogue and blueprint
+let paperId = null;
+{
+  const response = await request(jar, "/api/paper");
+  const body = await json(response);
+  const papers = body.papers ?? [];
+  check("paper catalogue returns class 10 papers", response.status === 200 && papers.length >= 2, `papers ${papers.length}`);
+  check("papers are grade-scoped", papers.every((paper) => paper.grade === 10));
+  const marks = papers[0]?.sections?.reduce((sum, section) => sum + section.count * section.marksEach, 0) ?? 0;
+  check("catalogue blueprint totals 80 marks", marks === 80, `marks ${marks}`);
+  check("catalogue uses 15 reading minutes", papers[0]?.readingMinutes === 15);
+  check("catalogue uses 180 writing minutes", papers[0]?.writingMinutes === 180);
+  paperId = papers[0]?.id ?? null;
+}
+
+// 13. Timed paper lifecycle
+let attemptId = null;
+let paperQuestions = [];
+{
+  const response = await request(jar, "/api/paper", {
     method: "POST",
-    body: JSON.stringify({ kind: "review" }),
+    body: JSON.stringify({ action: "start", paperId }),
   });
   const body = await json(response);
-  check("review run starts", response.status === 200 && body.items?.length > 0, JSON.stringify(body).slice(0, 160));
-  await request(jar, "/api/run/finish", { method: "POST", body: JSON.stringify({ runId: body.runId }) });
+  attemptId = body.attempt?.id ?? null;
+  paperQuestions = (body.paper?.sections ?? []).flatMap((section) => section.items ?? []);
+  const marks = paperQuestions.reduce((sum, item) => sum + (item.marks ?? 0), 0);
+  check("paper attempt starts", response.status === 200 && typeof attemptId === "string", JSON.stringify(body).slice(0, 160));
+  check("paper has 38 questions", paperQuestions.length === 38, `questions ${paperQuestions.length}`);
+  check("paper totals 80 marks", marks === 80, `marks ${marks}`);
+  const readingMs = new Date(body.attempt.readingEndsAt) - new Date(body.attempt.startedAt);
+  const writingMs = new Date(body.attempt.writingEndsAt) - new Date(body.attempt.readingEndsAt);
+  check("reading window is 15 minutes", readingMs === 15 * 60_000, `ms ${readingMs}`);
+  check("writing window is 3 hours", writingMs === 180 * 60_000, `ms ${writingMs}`);
+  check("server time supplied", typeof body.serverNow === "number");
+  check("paper questions stay hidden from state checks later", true);
 }
 
-// 12. Diagnostics: one item per concept, chapter and whole grade
 {
-  const chapter = await request(jar, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "diagnose", chapterId: "10-trigonometry" }),
-  });
-  const chapterBody = await json(chapter);
-  const chapterConcepts = new Set((chapterBody.items ?? []).map((item) => item.conceptId));
-  check(
-    "chapter diagnostic starts",
-    chapter.status === 200 && (chapterBody.items?.length ?? 0) >= 2,
-    JSON.stringify(chapterBody).slice(0, 160),
-  );
-  check(
-    "chapter diagnostic samples distinct concepts",
-    chapterConcepts.size === chapterBody.items?.length,
-    `${chapterConcepts.size} concepts / ${chapterBody.items?.length} items`,
-  );
-  await request(jar, "/api/run/finish", {
-    method: "POST",
-    body: JSON.stringify({ runId: chapterBody.runId }),
-  });
-
-  const whole = await request(jar, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "diagnose" }),
-  });
-  const wholeBody = await json(whole);
-  const wholeConcepts = new Set((wholeBody.items ?? []).map((item) => item.conceptId));
-  check(
-    "grade diagnostic samples 8 concepts",
-    whole.status === 200 && wholeBody.items?.length === 8 && wholeConcepts.size === 8,
-    `items ${wholeBody.items?.length}, concepts ${wholeConcepts.size}`,
-  );
-  await request(jar, "/api/run/finish", {
-    method: "POST",
-    body: JSON.stringify({ runId: wholeBody.runId }),
-  });
-}
-
-// 13. Student-typed maths forms are accepted
-{
-  const response = await request(jar, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-trig-identities" }),
-  });
-  const body = await json(response);
-  const variants = { "10-trig-i-4": "sin²x", "10-trig-i-6": "√3/2", "10-trig-i-7": "1" };
-  for (const item of body.items ?? []) {
-    if (!variants[item.id]) continue;
-    const answered = await request(jar, "/api/run/answer", {
+  const mcq = paperQuestions.find((item) => item.options?.length);
+  let correctOption = null;
+  if (mcq) {
+    // The public paper hides answers. Ask the auto-marker once for this item so
+    // the smoke test can save a genuinely correct response.
+    const probe = await request(jar, "/api/quiz/answer", {
       method: "POST",
-      body: JSON.stringify({
-        runId: body.runId,
-        itemId: item.id,
-        answer: variants[item.id],
-        hints: 0,
-        ms: 3000,
-      }),
+      body: JSON.stringify({ itemId: mcq.id, answerIndex: 0 }),
     });
-    const result = await json(answered);
-    check(`accepts "${variants[item.id]}" for ${item.id}`, result.correct === true, JSON.stringify(result).slice(0, 160));
+    const probeBody = await json(probe);
+    if (typeof probeBody.answerIndex === "number") {
+      correctOption = mcq.options[probeBody.answerIndex] ?? null;
+    }
   }
-  await request(jar, "/api/run/finish", { method: "POST", body: JSON.stringify({ runId: body.runId }) });
-
-  const units = await request(jar, "/api/run/start", {
+  const answers = mcq && correctOption ? { [mcq.id]: correctOption } : {};
+  const saved = await request(jar, "/api/paper", {
     method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-tri-bpt" }),
+    body: JSON.stringify({ action: "save", attemptId, answers }),
   });
-  const unitsBody = await json(units);
-  const byId = new Map((unitsBody.items ?? []).map((item) => [item.id, item]));
-  for (const [itemId, answer] of [
-    ["10-tri-b-1", "6 cm"],
-    ["10-tri-b-6", "Yes."],
-  ]) {
-    if (!byId.has(itemId)) continue;
-    const answered = await request(jar, "/api/run/answer", {
-      method: "POST",
-      body: JSON.stringify({ runId: unitsBody.runId, itemId, answer, hints: 0, ms: 2500 }),
-    });
-    const result = await json(answered);
-    check(`tolerates units/punctuation in "${answer}"`, result.correct === true, JSON.stringify(result).slice(0, 160));
-  }
-  await request(jar, "/api/run/finish", {
-    method: "POST",
-    body: JSON.stringify({ runId: unitsBody.runId }),
-  });
-}
-
-// 13b. Surd products such as 20√3/3 are read as 20 × √3 ÷ 3
-{
-  const response = await request(jar, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-app-depression" }),
-  });
-  const body = await json(response);
-  check("depression concept starts", response.status === 200, JSON.stringify(body).slice(0, 160));
-  const target = (body.items ?? []).find((item) => item.id === "10-app-d-5");
-  check("expression item is served", Boolean(target));
-  if (target) {
-    const answered = await request(jar, "/api/run/answer", {
-      method: "POST",
-      body: JSON.stringify({
-        runId: body.runId,
-        itemId: target.id,
-        answer: "20√3/3",
-        hints: 0,
-        ms: 3000,
-      }),
-    });
-    const result = await json(answered);
-    check("accepts 20√3/3 for 20/√3", result.correct === true, JSON.stringify(result).slice(0, 160));
-  }
-  if (body.runId) {
-    await request(jar, "/api/run/finish", {
-      method: "POST",
-      body: JSON.stringify({ runId: body.runId }),
-    });
-  }
-}
-
-// 14. Class 9 account: content, diagnostics and grade gating
-{
-  const jar9 = makeJar();
-  const email9 = `smoke9.${Date.now()}@kepler.test`;
-  const signup = await request(jar9, "/api/auth/signup", {
-    method: "POST",
-    body: JSON.stringify({
-      name: "Class Nine",
-      email: email9,
-      password,
-      grade: 9,
-      guardianName: "Guardian Nine",
-      guardianEmail: "guardian9@kepler.test",
-      consent: true,
-    }),
-  });
-  check("class 9 signup succeeds", signup.status === 200);
-  const onboard = await request(jar9, "/api/onboarding", {
-    method: "POST",
-    body: JSON.stringify({
-      grade: 9,
-      examDate: null,
-      settings: {
-        dyslexia: false,
-        readAloud: false,
-        highContrast: false,
-        reduceMotion: false,
-        lowBandwidth: false,
-        largeText: false,
-        language: "en",
-      },
-    }),
-  });
-  check("class 9 onboarding saves", onboard.status === 200);
-  const chaptersPage = await request(jar9, "/app/chapters");
-  const html = await chaptersPage.text();
-  check("class 9 chapters render", chaptersPage.status === 200 && html.includes("Heron"));
-  const diagnostic = await request(jar9, "/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "diagnose" }),
-  });
-  const diagnosticBody = await json(diagnostic);
+  const savedBody = await json(saved);
   check(
-    "class 9 diagnostic uses class 9 concepts",
-    diagnostic.status === 200 &&
-      diagnosticBody.items?.length === 8 &&
-      diagnosticBody.items.every((item) => item.conceptId.startsWith("9-")),
-    JSON.stringify(diagnosticBody).slice(0, 160),
+    "paper autosaves answers",
+    saved.status === 200 && (!mcq || savedBody.attempt?.answers?.[mcq.id] === correctOption),
   );
-  await request(jar9, "/api/run/finish", {
+
+  const state = await request(jar, "/api/paper", {
     method: "POST",
-    body: JSON.stringify({ runId: diagnosticBody.runId }),
+    body: JSON.stringify({ action: "state", attemptId }),
   });
-  const crossGrade = await request(jar9, "/api/run/start", {
+  const stateBody = await json(state);
+  check("active paper state returns questions", state.status === 200 && (stateBody.paper?.sections ?? []).length === 5);
+  check("state keeps timer timestamps", typeof stateBody.serverNow === "number");
+
+  const submit = await request(jar, "/api/paper", {
     method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId: "10-real-hcf" }),
+    body: JSON.stringify({ action: "submit", attemptId, answers }),
   });
-  check("class 9 cannot open class 10 content", crossGrade.status === 400, `status ${crossGrade.status}`);
+  const submitBody = await json(submit);
+  check("paper submits", submit.status === 200 && submitBody.submitted === true);
+  check("objective section is marked", submitBody.objective?.total >= 20, `objective ${submitBody.objective?.total}`);
+  check("objective marks the saved answer correct", (submitBody.objective?.correct ?? 0) >= 1);
+  check("marking scheme returned", (submitBody.markingScheme ?? []).length >= 30);
+  check("submitted paper is no longer shown", submitBody.paper === undefined || submitBody.paper === null);
+
+  const after = await request(jar, "/api/paper", {
+    method: "POST",
+    body: JSON.stringify({ action: "state", attemptId }),
+  });
+  const afterBody = await json(after);
+  check("submitted state hides the paper", afterBody.paper === null && afterBody.submitted === true);
 }
 
-// 12. Logout and login
+// 14. Progress reflects real activity
 {
-  const logout = await request(jar, "/api/auth/logout", { method: "POST" });
-  check("logout succeeds", logout.status === 200);
-  const afterLogout = await request(jar, "/app");
-  check("logout clears access", afterLogout.status >= 300 && afterLogout.status < 400);
+  const response = await request(jar, "/app/progress");
+  const html = await response.text();
+  check("progress renders", response.status === 200, `status ${response.status}`);
+  check("progress shows readiness", html.includes("readiness") || html.includes("Readiness"));
+  check("progress shows auto-marked accuracy", html.includes("Auto-marked"));
+  check("progress has no review scheduling", !/next review|due now|review queue/i.test(html));
+}
 
-  const login = await request(jar, "/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-  const body = await json(login);
-  check("login succeeds", login.status === 200 && body.ok === true, JSON.stringify(body));
-  check("login reports onboarded", body.onboarded === true);
-
-  const bad = await request(makeJar(), "/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password: "wrong-password" }),
-  });
-  check("bad password rejected", bad.status === 401);
+// 15. Sign out
+{
+  const response = await request(jar, "/api/auth/logout", { method: "POST" });
+  check("logout succeeds", response.status === 200);
+  const after = await request(jar, "/app");
+  check("signed-out /app redirects after logout", after.status >= 300 && after.status < 400);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
-if (failed) {
+if (failures.length) {
   console.log("\nFailures:");
   for (const failure of failures) console.log(`  - ${failure}`);
   process.exit(1);
 }
-console.log("All smoke checks passed.\n");

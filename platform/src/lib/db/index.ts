@@ -109,9 +109,23 @@ async function migrate(client: PGlite) {
       created_at timestamptz NOT NULL DEFAULT now()
     );
 
+    CREATE TABLE IF NOT EXISTS paper_attempts (
+      id text PRIMARY KEY,
+      user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      paper_id text NOT NULL,
+      started_at timestamptz NOT NULL DEFAULT now(),
+      reading_ends_at timestamptz NOT NULL,
+      writing_ends_at timestamptz NOT NULL,
+      submitted_at timestamptz,
+      state text NOT NULL DEFAULT 'active',
+      answers jsonb
+    );
+
     CREATE INDEX IF NOT EXISTS attempts_user_idx ON attempts (user_id, created_at);
     CREATE INDEX IF NOT EXISTS mastery_review_idx ON mastery (user_id, next_review);
     CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions (user_id);
+    CREATE INDEX IF NOT EXISTS events_user_idx ON events (user_id, created_at);
+    CREATE INDEX IF NOT EXISTS paper_attempts_user_idx ON paper_attempts (user_id, paper_id, started_at);
   `);
 }
 

@@ -3,8 +3,19 @@ import { class9Extra } from "./class9-extra";
 import { class10 } from "./class10";
 import { class10Extra } from "./class10-extra";
 import type { Chapter, Concept, ContentItem, Grade } from "./types";
+import { practiceItemsByConcept } from "./practice-bank";
 
-export const chapters: Chapter[] = [...class9, ...class9Extra, ...class10, ...class10Extra];
+const rawChapters: Chapter[] = [...class9, ...class9Extra, ...class10, ...class10Extra];
+
+// Practice items live beside the lesson items so every surface (lesson, quick
+// check, practice, paper) draws from one verified source of truth.
+export const chapters: Chapter[] = rawChapters.map((ch) => ({
+  ...ch,
+  concepts: ch.concepts.map((c) => ({
+    ...c,
+    items: [...c.items, ...(practiceItemsByConcept[c.id] ?? [])],
+  })),
+}));
 
 export const concepts: Concept[] = chapters.flatMap((chapter) => chapter.concepts);
 

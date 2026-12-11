@@ -11,7 +11,7 @@ export default async function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Pick up where you left off. Your next review is already waiting."
+      subtitle="Pick up where you left off: notes, a fresh practice set or a timed paper."
     >
       <AuthForm mode="login" />
     </AuthShell>

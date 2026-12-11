@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: dark;
-  --ring: 124 156 255;
+  --ring: 100 210 255;
 }
 
 html {
@@ -18,10 +18,7 @@ html[data-text="large"] {
 
 body {
   @apply bg-void text-ink font-sans antialiased;
-  background-image:
-    radial-gradient(1100px 600px at 12% -10%, rgba(124, 156, 255, 0.16), transparent 60%),
-    radial-gradient(900px 520px at 88% 0%, rgba(94, 234, 212, 0.1), transparent 55%),
-    radial-gradient(700px 500px at 50% 110%, rgba(179, 161, 255, 0.08), transparent 60%);
+  background-image: radial-gradient(900px 520px at 85% -10%, rgba(100,210,255,0.07), transparent 60%), radial-gradient(700px 500px at 10% 110%, rgba(242,198,109,0.05), transparent 60%);
   background-attachment: fixed;
   min-height: 100vh;
 }

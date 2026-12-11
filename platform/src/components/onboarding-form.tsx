@@ -161,7 +161,8 @@ export function OnboardingForm({
         <div className="flex-1">
           <p className="text-sm font-semibold text-ink">Ready when you are.</p>
           <p className="text-xs text-mute">
-            First up: a short diagnostic to find your real gap. It takes about 4 minutes.
+            First up: pick a chapter, read the notes, and take the auto-marked concept check. It
+            takes about 10 minutes.
           </p>
         </div>
         <button type="submit" className="btn-primary shrink-0" disabled={pending}>

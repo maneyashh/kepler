@@ -96,92 +96,106 @@ async function onboard() {
   }
 }
 
-async function runConcept(conceptId, answers) {
-  const started = await request("/api/run/start", {
+async function logEvent(type, chapterId, extra = {}) {
+  await request("/api/study/event", {
     method: "POST",
-    body: JSON.stringify({ kind: "learn", conceptId }),
+    body: JSON.stringify({ type, chapterId, ...extra }),
   });
-  const body = await json(started);
-  if (!started.ok) {
-    console.error(`could not start ${conceptId}`, JSON.stringify(body));
+}
+
+async function practiceChapter(chapterId, { correct = 0.8, solved = true } = {}) {
+  const response = await request("/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId, count: 12 }),
+  });
+  const body = await json(response);
+  if (!response.ok) {
+    console.error(`could not load practice for ${chapterId}`, JSON.stringify(body));
     process.exit(1);
   }
-  let correct = 0;
-  for (const item of body.items ?? []) {
-    const answer = answers[item.id] ?? "0";
-    const answered = await request("/api/run/answer", {
+  const items = (body.items ?? []).filter((item) => item.options?.length);
+  let right = 0;
+  let wrong = 0;
+  let checked = 0;
+  for (const item of items) {
+    if (typeof item.answerIndex !== "number") continue;
+    const chooseCorrect = Math.random() < correct;
+    const answerIndex = chooseCorrect
+      ? item.answerIndex
+      : (item.answerIndex + 1 + Math.floor(Math.random() * (item.options.length - 1))) %
+        item.options.length;
+    const answered = await request("/api/quiz/answer", {
       method: "POST",
       body: JSON.stringify({
-        runId: body.runId,
         itemId: item.id,
-        answer,
-        hints: 0,
-        ms: 5200,
+        answerIndex,
+        ms: 3500 + Math.floor(Math.random() * 6000),
       }),
     });
     const result = await json(answered);
-    if (result.correct) correct += 1;
+    if (answered.ok && result.correct) right += 1;
+    else if (answered.ok) wrong += 1;
+    checked += 1;
+    if (solved && checked % 2 === 0) {
+      await logEvent("practice_solved", chapterId, { itemId: item.id, topic: item.topic });
+    } else if (!solved) {
+      await logEvent("practice_revealed", chapterId, { itemId: item.id, topic: item.topic });
+    }
   }
-  await request("/api/run/finish", {
-    method: "POST",
-    body: JSON.stringify({ runId: body.runId }),
-  });
-  console.log(`${conceptId}: ${correct}/${body.items?.length ?? 0} correct`);
+  console.log(`${chapterId}: ${right} correct, ${wrong} wrong, ${checked} auto-marked`);
 }
 
-const HCF_ANSWERS = {
-  "10-real-hcf-1": "6",
-  "10-real-hcf-2": "36",
-  "10-real-hcf-3": "4",
-  "10-real-hcf-4": "60",
-  "10-real-hcf-5": "300",
-  "10-real-hcf-6": "36",
-  "10-real-hcf-7": "48",
-};
-
-const TRIG_ANSWERS = {
-  "10-trig-r-1": "1/2",
-  "10-trig-r-2": "1/2",
-  "10-trig-r-3": "1",
-  "10-trig-r-4": "2",
-  "10-trig-r-5": "2",
-  "10-trig-r-6": "4/5",
-  "10-trig-r-7": "3/4",
-  "10-trig-r-8": "1",
-  "10-trig-r-9": "0",
-};
-
 async function seedEvidence() {
-  await runConcept("10-real-hcf", HCF_ANSWERS);
-  await runConcept("10-trig-ratios", TRIG_ANSWERS);
+  await logEvent("notes_view", "10-real-numbers");
+  await logEvent("formula_view", "10-real-numbers");
+  await practiceChapter("10-real-numbers", { correct: 0.85 });
 
-  // A deliberate weak spot: a chapter diagnostic answered cold.
-  const started = await request("/api/run/start", {
-    method: "POST",
-    body: JSON.stringify({ kind: "diagnose", chapterId: "10-quadratics" }),
-  });
-  const body = await json(started);
-  if (!started.ok) {
-    console.error("could not start the quadratic diagnostic", JSON.stringify(body));
-    process.exit(1);
-  }
-  for (const item of body.items ?? []) {
-    await request("/api/run/answer", {
+  await logEvent("notes_view", "10-polynomials");
+  await practiceChapter("10-polynomials", { correct: 0.7 });
+
+  await logEvent("notes_view", "10-trigonometry");
+  await logEvent("formula_view", "10-trigonometry");
+  await practiceChapter("10-trigonometry", { correct: 0.75 });
+
+  await logEvent("notes_view", "10-triangles");
+  await practiceChapter("10-triangles", { correct: 0.55, solved: false });
+
+  await logEvent("notes_view", "10-statistics");
+  await practiceChapter("10-statistics", { correct: 0.8 });
+
+  // A deliberate weak spot: quadratics answered cold, with solutions revealed.
+  await practiceChapter("10-quadratics", { correct: 0.15, solved: false });
+  console.log("10-quadratics seeded as a weak chapter");
+
+  // One honest paper sitting so the activity trail is not only practice.
+  const catalogue = await request("/api/paper");
+  const papers = (await json(catalogue)).papers ?? [];
+  const paper = papers[0];
+  if (paper) {
+    const started = await request("/api/paper", {
       method: "POST",
-      body: JSON.stringify({
-        runId: body.runId,
-        itemId: item.id,
-        answer: "0",
-        hints: 0,
-        ms: 4000,
-      }),
+      body: JSON.stringify({ action: "start", paperId: paper.id }),
     });
+    const startBody = await json(started);
+    if (started.ok && startBody.attempt) {
+      const questions = (startBody.paper?.sections ?? []).flatMap((section) => section.items ?? []);
+      const answers = {};
+      for (const item of questions) {
+        if (item.options?.length && Math.random() < 0.6) {
+          answers[item.id] = item.options[Math.floor(Math.random() * item.options.length)];
+        }
+      }
+      await request("/api/paper", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "submit",
+          attemptId: startBody.attempt.id,
+          answers,
+        }),
+      });
+      console.log(`paper: submitted ${paper.title}`);
+    }
   }
-  await request("/api/run/finish", {
-    method: "POST",
-    body: JSON.stringify({ runId: body.runId }),
-  });
-  console.log(`10-quadratics diagnostic: ${body.items?.length ?? 0} concepts seeded as weak spots`);
 }
 
 console.log(`\nKepler demo seed → ${BASE}\n`);

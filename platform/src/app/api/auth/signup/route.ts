@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       name: body.name,
       grade: body.grade,
       examDate: null,
-      onboarded: false,
+      onboarded: true,
     });
 
     await db.insert(schema.settings).values({ userId });

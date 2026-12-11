@@ -191,6 +191,19 @@ function sameSet(student: string, expected: string[]) {
   return true;
 }
 
+function numericFromExpression(input: string): number {
+  const direct = Number(input);
+  if (Number.isFinite(direct)) return direct;
+  const parsed = parseSafe(toMathInput(input));
+  if (!parsed || parsed.variables.length > 0) return NaN;
+  try {
+    const evaluated = parsed.node.evaluate({});
+    return typeof evaluated === "number" && Number.isFinite(evaluated) ? evaluated : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
 export function verifyItem(item: ContentItem, rawAnswer: string): VerifyResult {
   const answer = rawAnswer ?? "";
   const expected = item.answer.display ?? item.answer.value ?? "";
@@ -211,8 +224,8 @@ export function verifyItem(item: ContentItem, rawAnswer: string): VerifyResult {
           "",
         )
         .trim();
-      const student = Number(unitless);
-      const target = Number(item.answer.value);
+      const student = numericFromExpression(unitless);
+      const target = numericFromExpression(item.answer.value ?? "");
       const correct =
         Number.isFinite(student) &&
         Number.isFinite(target) &&

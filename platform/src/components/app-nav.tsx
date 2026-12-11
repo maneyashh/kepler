@@ -7,8 +7,7 @@ import {
   BookOpen,
   Home,
   LogOut,
-  Repeat2,
-  ScanSearch,
+  Dumbbell,
   Settings2,
   TrendingUp,
 } from "lucide-react";
@@ -19,8 +18,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/app", label: "Today", icon: Home },
   { href: "/app/chapters", label: "Chapters", icon: BookOpen },
-  { href: "/app/diagnose", label: "Diagnose", icon: ScanSearch },
-  { href: "/app/review", label: "Review", icon: Repeat2 },
+  { href: "/app/practice", label: "Practice", icon: Dumbbell },
   { href: "/app/progress", label: "Progress", icon: TrendingUp },
 ];
 
@@ -126,7 +124,7 @@ export function AppNav({
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-void/95 backdrop-blur-md md:hidden"
         aria-label="Mobile"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg grid-cols-4">
           {LINKS.map((link) => (
             <Link
               key={link.href}

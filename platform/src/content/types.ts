@@ -19,6 +19,8 @@ export type ContentItem = {
   solution: string;
   misconception?: string;
   label?: string;
+  source?: string;
+  marks?: number;
 };
 
 export type Misconception = {

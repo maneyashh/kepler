@@ -2,9 +2,9 @@
 
 > Every mind has its own orbit.
 
-Kepler is a **student-only CBSE Maths platform for Class 9 and Class 10 (Standard 041)**. It
-diagnoses the concept behind a wrong answer, teaches by solving, drives the full worksheet to
-independence, then proves retention with a delayed re-check.
+Kepler is a **student-only CBSE Maths platform for Class 9 and Class 10 (Standard 041)**. It pairs
+chapter notes, mind maps and formula sheets with an auto-marked concept check, chapter practice
+drawn from a verified board-style bank, and full timed sample papers.
 
 The real product lives in [`platform/`](platform/README.md) and runs on port **3100**. The original
 hackathon demo is kept intact at the repository root and runs on port **3000**.
@@ -34,11 +34,14 @@ npm run seed         # demo@kepler.test / kepler-demo-2026
 
 What is inside:
 
-- **26 chapters**, **59 concepts**, **447 authored practice items** — every Class 9 and Class 10
-  Standard chapter.
+- **26 chapters**, **59 concepts**, **603 verified items** (including 156 curated board-style
+  questions) — every Class 9 and Class 10 Standard chapter.
 - Deterministic maths checking with mathjs; no runtime LLM grading and no generated content.
-- Diagnosis → teaching → worksheet → spaced re-check, with mastery computed from evidence.
-- Dark, calm study cockpit with an evolving mascot (Pip for Class 9, Orbit for Class 10).
+- Notes → mind map → formula sheet → auto-marked concept check, then chapter practice and timed
+  papers.
+- Full 80-mark sample papers with 15 minutes of reading time, 3 hours of writing, autosave and
+  automatic collection at the deadline.
+- Dark, calm study cockpit with Pip, a contextual study companion.
 - Real accessibility: dyslexia font, read-aloud, high contrast, reduced motion, larger text and
   low-bandwidth mode.
 - No teacher dashboard. Student-facing only.
@@ -80,7 +83,7 @@ Platform (with the server running on 3100):
 ```bash
 cd platform
 npm run typecheck
-npm run smoke        # 52 end-to-end checks
+npm run smoke        # 78 end-to-end checks
 npm run visual       # screenshots + axe + overflow checks
 ```
 

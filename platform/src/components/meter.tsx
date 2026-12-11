@@ -61,13 +61,14 @@ export function Meter({
 }: {
   value: number;
   className?: string;
-  tone?: "accent" | "mint" | "amber" | "rose";
+  tone?: "accent" | "mint" | "amber" | "rose" | "sun";
 }) {
   const colors = {
     accent: "bg-accent",
     mint: "bg-mint",
     amber: "bg-amber",
     rose: "bg-rose",
+    sun: "bg-sun",
   };
   return (
     <span className={cn("block h-1.5 w-full overflow-hidden rounded-full bg-white/10", className)}>

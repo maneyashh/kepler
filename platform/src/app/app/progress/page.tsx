@@ -1,174 +1,259 @@
 import Link from "next/link";
-import { ArrowUpRight, Check, Clock, Lightbulb, Target, X } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Dumbbell,
+  Flame,
+  Lightbulb,
+  ListChecks,
+  Target,
+  TrendingUp,
+} from "lucide-react";
 import { requireOnboarded } from "@/lib/auth";
-import { chaptersForGrade, getItem, type Grade } from "@/content";
-import { getMasteryForGrade, recentAttempts } from "@/lib/engine";
+import type { Grade } from "@/content";
+import { getActivitySummary, readinessLabel, chapterStatus, activityTone } from "@/lib/activity";
+import { chapterWeightage, recommendedPracticeCount } from "@/lib/study";
 import { Ring, Meter } from "@/components/meter";
 import { Pip } from "@/components/pip";
-import { cn, relativeWhen } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Progress — Kepler" };
+
+function when(date: Date) {
+  const diff = Date.now() - date.getTime();
+  const hours = Math.floor(diff / 3_600_000);
+  if (hours < 1) return "just now";
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
 
 export default async function ProgressPage() {
   const user = await requireOnboarded();
   const grade = (user.grade === 10 ? 10 : 9) as Grade;
-  const mastery = await getMasteryForGrade(user.id, grade);
-  const attempts = await recentAttempts(user.id, 40);
-  const variant = grade === 10 ? "orbit" : "guide";
+  const summary = await getActivitySummary(user.id, grade);
+  const { readiness } = summary;
 
-  const answered = mastery.reduce((sum, row) => sum + row.evidence, 0);
-  const secure = mastery.filter((row) => row.evidence > 0 && row.estimate >= 0.8).length;
-  const started = mastery.filter((row) => row.evidence > 0).length;
-  const due = mastery.filter(
-    (row) => row.nextReview && row.nextReview.getTime() <= Date.now() && row.evidence > 0,
-  ).length;
-  const unaided = attempts.filter((attempt) => attempt.correct && attempt.hints === 0).length;
-  const average = mastery.reduce((sum, row) => sum + (row.evidence > 0 ? row.estimate : 0), 0) /
-    Math.max(1, mastery.length);
-
-  const shaky = mastery
-    .filter((row) => row.evidence > 0 && row.estimate < 0.7)
-    .sort((a, b) => a.estimate - b.estimate)
-    .slice(0, 3);
+  const touched = summary.chapterActivity.filter(
+    (entry) => entry.notesRead > 0 || entry.practiced > 0 || entry.quizAttempts > 0,
+  );
+  const strengths = [...touched].sort((a, b) => b.mastery - a.mastery).slice(0, 3);
+  const focus = [...touched].sort((a, b) => a.mastery - b.mastery).slice(0, 3);
+  const untouched = summary.chapterActivity
+    .filter((entry) => entry.notesRead + entry.practiced + entry.quizAttempts === 0)
+    .sort((a, b) => chapterWeightage(b.chapterId) - chapterWeightage(a.chapterId))
+    .slice(0, 2);
+  const focusList = focus.length ? focus : untouched;
+  const focusIsTouched = focus.length > 0;
+  const accuracy = readiness.accuracy;
 
   return (
     <div className="space-y-6">
       <header className="max-w-2xl">
-        <p className="eyebrow">Evidence, not vibes</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-          What you can actually do
+        <p className="eyebrow">Progress · Class {grade}</p>
+        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight">
+          What your work actually says.
         </h1>
         <p className="mt-2 text-mute">
-          Mastery is computed from your answers, hints and timing — never set by hand or inflated by
-          watching a video.
+          Coverage, auto-marked accuracy, practice volume and consistency. No streaks for opening
+          the app, and no mastery set by hand.
         </p>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="panel flex items-center gap-4 p-5">
-          <Ring value={average} size={64} stroke={6} />
-          <div>
-            <p className="font-display text-xl font-bold">{Math.round(average * 100)}%</p>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Average mastery</p>
+      <section className="panel p-6 sm:p-8">
+        <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
+          <div className="flex items-center gap-4">
+            <Ring value={readiness.score / 100} size={96} stroke={8} label={`${readiness.score}`} />
+            <div>
+              <p className="font-display text-2xl font-bold text-mint">
+                {readinessLabel(readiness.score)}
+              </p>
+              <p className="text-sm text-mute">Weighted board readiness</p>
+              <p className="mt-1 text-xs text-faint">
+                {summary.activeDays} active days · {summary.streak}-day streak
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="panel p-5">
-          <p className="font-display text-2xl font-bold text-mint">{secure}</p>
-          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Secure concepts</p>
-          <p className="mt-1 text-xs text-mute">Cleared worksheet + re-check</p>
-        </div>
-        <div className="panel p-5">
-          <p className="font-display text-2xl font-bold text-ink">{answered}</p>
-          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Questions answered</p>
-          <p className="mt-1 text-xs text-mute">{unaided} clean, no hints</p>
-        </div>
-        <div className="panel p-5">
-          <p className={cn("font-display text-2xl font-bold", due > 0 ? "text-violet" : "text-ink")}>
-            {due}
-          </p>
-          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Due for review</p>
-          <p className="mt-1 text-xs text-mute">
-            {started} of {mastery.length} started
-          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                label: "Coverage",
+                value: readiness.coverage,
+                detail: "Chapters touched",
+                tone: "accent" as const,
+              },
+              {
+                label: "Accuracy",
+                value: readiness.accuracy,
+                detail: "Auto-marked answers",
+                tone: "mint" as const,
+              },
+              {
+                label: "Practice",
+                value: readiness.practice,
+                detail: "Solved + checked",
+                tone: "sun" as const,
+              },
+              {
+                label: "Consistency",
+                value: readiness.consistency,
+                detail: "Last 14 days",
+                tone: "amber" as const,
+              },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-line/60 bg-deep/40 p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-ink">{item.label}</span>
+                  <span className="font-display font-bold text-mute">
+                    {Math.round(item.value * 100)}%
+                  </span>
+                </div>
+                <Meter value={item.value} tone={item.tone} className="mt-2" />
+                <p className="mt-1 text-[11px] text-faint">{item.detail}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="panel min-w-0 p-5">
-          <div className="flex items-center gap-2">
-            <Target size={17} className="text-accent-soft" />
-            <h2 className="font-display text-lg font-bold">Concept map</h2>
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="panel p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-display text-2xl font-bold text-ink">{summary.totalSolved}</p>
+            <Dumbbell size={18} className="text-accent" />
           </div>
-          <div className="mt-4 space-y-5">
-            {chaptersForGrade(grade).map((chapter) => {
-              const rows = mastery.filter((row) => row.concept.chapterId === chapter.id);
+          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Practice solved</p>
+          <p className="mt-1 text-xs text-mute">
+            {summary.totalRevealed} solutions revealed
+          </p>
+        </div>
+        <div className="panel p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-display text-2xl font-bold text-mint">{summary.totalCorrect}</p>
+            <CheckCircle2 size={18} className="text-mint" />
+          </div>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Auto-marked correct</p>
+          <p className="mt-1 text-xs text-mute">
+            {summary.totalAttempts} checked · {Math.round(accuracy * 100)}% accuracy
+          </p>
+        </div>
+        <div className="panel p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-display text-2xl font-bold text-sun">
+              {summary.chapterActivity.reduce((sum, entry) => sum + entry.notesRead, 0)}
+            </p>
+            <BookOpen size={18} className="text-sun" />
+          </div>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Chapter reads</p>
+          <p className="mt-1 text-xs text-mute">
+            {touched.length} of {summary.chapterActivity.length} chapters touched
+          </p>
+        </div>
+        <div className="panel p-5">
+          <div className="flex items-center justify-between">
+            <p className="font-display text-2xl font-bold text-amber">{summary.streak}</p>
+            <Flame size={18} className="text-amber" />
+          </div>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Day streak</p>
+          <p className="mt-1 text-xs text-mute">{summary.activeDays} active days total</p>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <section className="panel min-w-0 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+              <Target size={18} className="text-accent" /> Chapter by chapter
+            </h2>
+            <Link href="/app/chapters" className="text-xs font-semibold text-accent-soft">
+              Open chapters
+            </Link>
+          </div>
+          <div className="mt-4 space-y-3">
+            {summary.chapterActivity.map((entry) => {
+              const status = chapterStatus(entry);
+              const quizAccuracy = entry.quizAttempts
+                ? Math.round((entry.quizCorrect / entry.quizAttempts) * 100)
+                : null;
               return (
-                <div key={chapter.id}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-ink">
-                      {chapter.no}. {chapter.title}
-                    </h3>
-                    <span className="text-[11px] font-semibold text-faint">
-                      {rows.filter((row) => row.evidence > 0 && row.estimate >= 0.8).length}/
-                      {rows.length}
+                <div
+                  key={entry.chapterId}
+                  className="rounded-xl border border-line/60 bg-deep/30 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {entry.no}. {entry.title}
+                      </p>
+                      <p className="text-[11px] text-faint">
+                        ~{entry.weightage} marks · {entry.solved} solved · {entry.revealed} revealed ·{" "}
+                        {quizAccuracy === null ? "no checks yet" : `${quizAccuracy}% checks`}
+                      </p>
+                    </div>
+                    <span className={cn("text-[11px] font-semibold", status.tone)}>
+                      {status.label}
                     </span>
                   </div>
-                  <ul className="mt-2 space-y-2.5">
-                    {rows.map((row) => (
-                      <li key={row.conceptId} className="flex items-center gap-3">
-                        <Link
-                          href={`/app/learn/${row.conceptId}`}
-                          className="min-w-0 flex-1 text-sm text-mute transition hover:text-ink"
-                        >
-                          <span className="flex items-center gap-2">
-                            {row.evidence > 0 && row.estimate >= 0.8 ? (
-                              <Check size={14} className="shrink-0 text-mint" />
-                            ) : (
-                              <span
-                                className={cn(
-                                  "h-2 w-2 shrink-0 rounded-full",
-                                  row.evidence === 0
-                                    ? "bg-white/20"
-                                    : row.estimate < 0.4
-                                      ? "bg-amber"
-                                      : "bg-accent",
-                                )}
-                              />
-                            )}
-                            <span className="truncate">{row.concept.title}</span>
-                          </span>
-                        </Link>
-                        <Meter
-                          value={row.evidence === 0 ? 0 : row.estimate}
-                          tone={
-                            row.evidence === 0
-                              ? "accent"
-                              : row.estimate >= 0.8
-                                ? "mint"
-                                : row.estimate < 0.4
-                                  ? "amber"
-                                  : "accent"
-                          }
-                          className="max-w-[120px]"
-                        />
-                        <span className="w-8 shrink-0 text-right text-[11px] font-semibold text-faint">
-                          {row.evidence === 0 ? "—" : `${row.percent}%`}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-2 flex items-center gap-3">
+                    <Meter
+                      value={entry.mastery}
+                      tone={
+                        entry.mastery >= 0.8 ? "mint" : entry.mastery < 0.3 ? "amber" : "accent"
+                      }
+                    />
+                    <span className="w-9 shrink-0 text-right text-[11px] font-semibold text-faint">
+                      {Math.round(entry.mastery * 100)}%
+                    </span>
+                    <div className="flex shrink-0 gap-1">
+                      <Link
+                        href={`/app/chapters/${entry.chapterId}/notes`}
+                        className="btn-quiet px-2 py-1 text-[11px]"
+                      >
+                        Notes
+                      </Link>
+                      <Link
+                        href={`/app/practice/run?chapter=${entry.chapterId}`}
+                        className="btn-quiet px-2 py-1 text-[11px]"
+                      >
+                        Practise
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               );
             })}
           </div>
         </section>
 
-        <div className="min-w-0 space-y-4">
+        <div className="space-y-4">
           <section className="panel p-5">
             <div className="flex items-center gap-3">
-              <Pip size={56} mood={shaky.length ? "think" : "happy"} variant={variant} />
+              <Pip size={56} mood={focusList.length ? "think" : "happy"} />
               <div>
                 <p className="eyebrow">Next best move</p>
                 <p className="mt-1 text-sm text-mute">
-                  {due > 0
-                    ? `Clear your ${due} due review${due === 1 ? "" : "s"} first.`
-                    : shaky.length
-                      ? "Repair your weakest idea before adding a new one."
-                      : "Keep the streak of understanding going."}
+                  {focusList.length
+                    ? focusIsTouched
+                      ? `Strengthen ${focusList[0].title} with a fresh practice set.`
+                      : `Start ${focusList[0].title}, a high-weight chapter you have not touched.`
+                    : "Start your highest-weight untouched chapter."}
                 </p>
               </div>
             </div>
-            {shaky.length > 0 ? (
+            {focusList.length > 0 ? (
               <ul className="mt-4 space-y-2">
-                {shaky.map((row) => (
-                  <li key={row.conceptId}>
+                {focusList.map((entry) => (
+                  <li key={entry.chapterId}>
                     <Link
-                      href={`/app/learn/${row.conceptId}`}
+                      href={`/app/practice/run?chapter=${entry.chapterId}`}
                       className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-deep/40 px-3 py-2 text-sm transition hover:border-accent/40"
                     >
-                      <span className="truncate text-ink">{row.concept.title}</span>
+                      <span className="truncate text-ink">{entry.title}</span>
                       <span className="shrink-0 text-xs font-semibold text-amber">
-                        {row.percent}%
+                        {Math.round(entry.mastery * 100)}%
                       </span>
                     </Link>
                   </li>
@@ -176,66 +261,138 @@ export default async function ProgressPage() {
               </ul>
             ) : (
               <Link href="/app/chapters" className="btn-ghost mt-4 w-full text-sm">
-                Pick a new concept <ArrowUpRight size={14} />
+                Pick a chapter <ArrowRight size={14} />
               </Link>
             )}
           </section>
 
           <section className="panel p-5">
-            <h2 className="font-display text-base font-bold">Recent answers</h2>
-            {attempts.length === 0 ? (
-              <p className="mt-2 text-sm text-mute">No answers yet. Your first session starts here.</p>
+            <h2 className="flex items-center gap-2 font-display text-base font-bold">
+              <TrendingUp size={17} className="text-mint" /> Holding up
+            </h2>
+            {strengths.length === 0 ? (
+              <p className="mt-2 text-sm text-mute">
+                Nothing measured yet. The first chapter check will populate this.
+              </p>
             ) : (
-              <ul className="mt-3 space-y-3">
-                {attempts.slice(0, 12).map((attempt) => {
-                  const found = getItem(attempt.itemId);
-                  return (
-                    <li key={attempt.id} className="flex items-start gap-2.5">
-                      <span
-                        className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
-                          attempt.correct ? "bg-mint/15 text-mint" : "bg-amber/15 text-amber",
-                        )}
-                      >
-                        {attempt.correct ? <Check size={12} /> : <X size={12} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 text-sm text-ink">
-                          {found?.item.prompt ?? "Question"}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-faint">
-                          <span>{found?.concept.title ?? "Concept"}</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Lightbulb size={10} /> {attempt.hints}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={10} /> {Math.max(1, Math.round(attempt.ms / 1000))}s
-                          </span>
-                        </span>
-                      </span>
-                    </li>
-                  );
-                })}
+              <ul className="mt-3 space-y-2">
+                {strengths.map((entry) => (
+                  <li key={entry.chapterId} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate text-mute">{entry.title}</span>
+                    <span className="shrink-0 font-semibold text-mint">
+                      {Math.round(entry.mastery * 100)}%
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
 
           <section className="panel-soft p-5">
-            <h2 className="font-display text-sm font-bold">How mastery is scored</h2>
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold">
+              <Lightbulb size={15} className="text-sun" /> How this is scored
+            </h2>
             <p className="mt-1 text-xs leading-relaxed text-mute">
-              Each correct answer raises the estimate; hints lower the size of that gain. Wrong
-              answers drop it. Confidence grows with evidence, and the review interval stretches
-              only when a concept survives a delayed re-check. A handful of lucky answers cannot
-              make a concept “secure”.
+              Readiness = 34% coverage + 26% auto-marked accuracy + 24% practice volume + 16%
+              consistency. Coverage counts chapters you have read, practised or checked. Accuracy
+              comes only from auto-marked answers. Revealing a solution never raises mastery.
             </p>
             <p className="mt-2 text-xs text-faint">
-              Next reviews: {mastery.filter((row) => row.nextReview).length} scheduled ·{" "}
-              {mastery.filter((row) => row.nextReview && row.nextReview.getTime() <= Date.now()).length}{" "}
-              due {relativeWhen(new Date())}
+              A handful of lucky answers cannot make a chapter secure. The estimate needs repeated,
+              clean evidence.
             </p>
           </section>
         </div>
       </div>
+
+      <section className="panel p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+              <ListChecks size={17} className="text-accent" /> Last 28 days
+            </h2>
+            <p className="mt-1 text-sm text-mute">Any practice, notes or check counts as activity.</p>
+          </div>
+          <span className="chip">{summary.activeDays} active days</span>
+        </div>
+        <div className="mt-4 grid grid-cols-7 gap-1.5 sm:grid-cols-[repeat(14,minmax(0,1fr))]">
+          {summary.heatmap.map((day) => (
+            <div
+              key={day.date}
+              role="img"
+              title={`${day.label}: ${day.count} action${day.count === 1 ? "" : "s"}`}
+              className={cn(
+                "h-5 rounded-md border border-white/5",
+                activityTone(day.count),
+              )}
+              aria-label={`${day.label}: ${day.count} actions`}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex items-center gap-2 text-[11px] text-faint">
+          <span>Less</span>
+          <span className="h-3 w-3 rounded-sm bg-white/5" />
+          <span className="h-3 w-3 rounded-sm bg-accent/20" />
+          <span className="h-3 w-3 rounded-sm bg-accent/40" />
+          <span className="h-3 w-3 rounded-sm bg-accent/60" />
+          <span className="h-3 w-3 rounded-sm bg-accent" />
+          <span>More</span>
+        </div>
+      </section>
+
+      <section className="panel p-5">
+        <h2 className="font-display text-lg font-bold">Recent answers and activity</h2>
+        {summary.recent.length === 0 ? (
+          <p className="mt-2 text-sm text-mute">No activity yet. Your first chapter starts the trail.</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {summary.recent.map((item) => (
+              <li key={item.id} className="flex items-start gap-2.5">
+                <span
+                  className={cn(
+                    "mt-1 h-2 w-2 shrink-0 rounded-full",
+                    item.kind === "solved"
+                      ? "bg-mint"
+                      : item.kind === "revealed"
+                        ? "bg-amber"
+                        : item.kind === "quiz"
+                          ? item.correct
+                            ? "bg-mint"
+                            : "bg-rose"
+                          : "bg-accent",
+                  )}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-1 text-sm text-ink">{item.label}</span>
+                  <span className="flex items-center gap-1.5 text-[11px] text-faint">
+                    <span className="truncate">{item.chapterTitle}</span>
+                    <span aria-hidden>·</span>
+                    <span>{when(item.at)}</span>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {focusList.length > 0 && (
+        <section className="flex flex-col items-start justify-between gap-3 rounded-xl2 border border-accent/30 bg-accent/8 p-5 sm:flex-row sm:items-center">
+          <div>
+            <p className="font-display text-lg font-bold">{focusList[0].title}</p>
+            <p className="text-sm text-mute">
+              {recommendedPracticeCount(focusList[0].chapterId)} random questions is a useful next
+              session.
+            </p>
+          </div>
+          <Link
+            href={`/app/practice/run?chapter=${focusList[0].chapterId}`}
+            className="btn-primary text-sm"
+          >
+            Practise now <ArrowRight size={14} />
+          </Link>
+        </section>
+      )}
     </div>
   );
 }
