@@ -325,6 +325,38 @@ for (const path of ["/app/chapters", "/app/review", "/app/progress", "/app/learn
   });
 }
 
+// 13b. Surd products such as 20√3/3 are read as 20 × √3 ÷ 3
+{
+  const response = await request(jar, "/api/run/start", {
+    method: "POST",
+    body: JSON.stringify({ kind: "learn", conceptId: "10-app-depression" }),
+  });
+  const body = await json(response);
+  check("depression concept starts", response.status === 200, JSON.stringify(body).slice(0, 160));
+  const target = (body.items ?? []).find((item) => item.id === "10-app-d-5");
+  check("expression item is served", Boolean(target));
+  if (target) {
+    const answered = await request(jar, "/api/run/answer", {
+      method: "POST",
+      body: JSON.stringify({
+        runId: body.runId,
+        itemId: target.id,
+        answer: "20√3/3",
+        hints: 0,
+        ms: 3000,
+      }),
+    });
+    const result = await json(answered);
+    check("accepts 20√3/3 for 20/√3", result.correct === true, JSON.stringify(result).slice(0, 160));
+  }
+  if (body.runId) {
+    await request(jar, "/api/run/finish", {
+      method: "POST",
+      body: JSON.stringify({ runId: body.runId }),
+    });
+  }
+}
+
 // 14. Class 9 account: content, diagnostics and grade gating
 {
   const jar9 = makeJar();

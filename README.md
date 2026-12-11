@@ -34,7 +34,7 @@ npm run seed         # demo@kepler.test / kepler-demo-2026
 
 What is inside:
 
-- **26 chapters**, **45 concepts**, **344 authored practice items** — every Class 9 and Class 10
+- **26 chapters**, **59 concepts**, **447 authored practice items** — every Class 9 and Class 10
   Standard chapter.
 - Deterministic maths checking with mathjs; no runtime LLM grading and no generated content.
 - Diagnosis → teaching → worksheet → spaced re-check, with mastery computed from evidence.
@@ -80,7 +80,7 @@ Platform (with the server running on 3100):
 ```bash
 cd platform
 npm run typecheck
-npm run smoke        # 49 end-to-end checks
+npm run smoke        # 52 end-to-end checks
 npm run visual       # screenshots + axe + overflow checks
 ```
 

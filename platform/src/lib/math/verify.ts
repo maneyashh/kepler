@@ -42,12 +42,15 @@ function parseSafe(input: string): Parsed | null {
     const node = math.parse(input);
     const variables = new Set<string>();
     let allowed = true;
-    node.traverse((child) => {
+    node.traverse((child, _path, parent) => {
       const type = child.type;
       if (type === "AssignmentNode" || type === "FunctionAssignmentNode" || type === "BlockNode") {
         allowed = false;
       }
       if (type === "SymbolNode") {
+        // The function name in sqrt(x) or sin(x) is a SymbolNode too; it is not a variable.
+        const parentNode = parent as (MathNode & { fn?: MathNode }) | null;
+        if (parentNode?.type === "FunctionNode" && parentNode.fn === child) return;
         const name = (child as unknown as { name: string }).name;
         const isConstant = name === "pi" || name === "e" || name === "tau";
         if (!isConstant && !ALLOWED_VARIABLES.has(name)) allowed = false;
@@ -142,6 +145,8 @@ function toMathInput(value: string) {
         const inner = arg.startsWith("(") ? arg.slice(1, -1) : arg;
         return `${fn}(${inner})^2`;
       })
+      // Students write 2√3 or 20√3/3; maths treats that as 2 × √3.
+      .replace(/(\d)\s*(sqrt|cbrt|abs|sin|cos|tan|sec|cosec|csc|cot|log|ln|pi)\b/gi, "$1*$2")
       .replace(/\s*°\s*/g, "")
       .trim(),
   );

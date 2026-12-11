@@ -15,9 +15,9 @@ on port **3100**.
 
 | | Chapters | Concepts | Practice items |
 | --- | --- | --- | --- |
-| Class 9 | 12 | 20 | 151 |
-| Class 10 (Standard) | 14 | 25 | 193 |
-| **Total** | **26** | **45** | **344** |
+| Class 9 | 12 | 28 | 209 |
+| Class 10 (Standard) | 14 | 31 | 238 |
+| **Total** | **26** | **59** | **447** |
 
 Every Class 9 and Class 10 Standard chapter is present: number systems, polynomials, coordinate
 geometry, linear equations, Euclid, lines and angles, triangles, quadrilaterals, circles, Heron,
@@ -105,7 +105,7 @@ src/
     auth.ts                  scrypt hashing, httpOnly sessions
     content-audit.ts         integrity gate
 scripts/
-  smoke.mjs                  49 end-to-end API checks
+  smoke.mjs                  52 end-to-end API checks
   visual-check.mjs           screenshots, overflow, axe
   seed-demo.mjs              demo account + evidence
 ```
