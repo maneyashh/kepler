@@ -115,9 +115,10 @@ mathjs, Zod. No Python sidecar, no runtime LLM grading.
 
 ### Answer checking
 
-`verifyItem` accepts the forms a student actually types: `√3/2`, `x²`, `sin²x`, `30°`, `6 cm`,
-`Yes.` and equivalent algebra such as `(x-2)(x-3)` for `x^2-5x+6`. Numeric answers tolerate
-units; symbolic answers are compared by simplification and deterministic sampling.
+`verifyItem` accepts the forms a student actually types: `√3/2`, `2√3`, `20√3/3`, `x²`,
+`sin²x`, `30°`, `6 cm`, `Yes.` and equivalent algebra such as `(x-2)(x-3)` for `x^2-5x+6`.
+Numeric answers tolerate units; symbolic answers are compared by simplification and
+deterministic sampling.
 
 ### Mastery, honestly
 
