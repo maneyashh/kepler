@@ -64,31 +64,35 @@ if (!onboarding.ok) {
   process.exit(1);
 }
 
-// Give the fresh account an honest activity trail so Today and Progress show
-// real content rather than an empty shell.
-for (const [chapterId, correctRate] of [
-  ["10-real-numbers", 0.9],
-  ["10-polynomials", 0.65],
-  ["10-trigonometry", 0.8],
-  ["10-quadratics", 0.2],
+// Give the fresh account an honest activity trail so Progress shows real pace
+// data rather than an empty shell.
+for (const [itemId, answerIndex] of [
+  ["10-real-hcf-bp1", 2],
+  ["10-real-fta-bp1", 1],
+  ["10-real-irrational-bp1", 1],
+  ["10-trig-ratios-bp1", 1],
+  ["10-trig-ratios-bp2", 2],
+]) {
+  await api("/api/quiz/answer", { itemId, answerIndex, ms: 4200 });
+}
+
+for (const [chapterId, practiceCount] of [
+  ["10-real-numbers", 4],
+  ["10-polynomials", 3],
+  ["10-trigonometry", 3],
+  ["10-quadratics", 2],
 ]) {
   await api("/api/study/event", { type: "notes_view", chapterId });
-  const practice = await api("/api/practice", { chapterId, count: 10 });
-  const items = (practice.body.items ?? []).filter((item) => typeof item.answerIndex === "number");
-  for (const item of items) {
-    const chooseCorrect = Math.random() < correctRate;
-    const answerIndex = chooseCorrect
-      ? item.answerIndex
-      : (item.answerIndex + 1) % item.options.length;
-    await api("/api/quiz/answer", { itemId: item.id, answerIndex, ms: 4200 });
-    if (Math.random() < 0.5) {
-      await api("/api/study/event", {
-        type: "practice_solved",
-        chapterId,
-        itemId: item.id,
-        topic: item.topic,
-      });
-    }
+  const practice = await api("/api/practice", { chapterId });
+  const items = practice.body.items ?? [];
+  for (const [index, item] of items.slice(0, practiceCount).entries()) {
+    await api("/api/study/event", {
+      type: index % 2 === 0 ? "practice_solved" : "practice_revealed",
+      chapterId,
+      itemId: item.id,
+      topic: item.topic,
+      seconds: 50 + index * 35,
+    });
   }
 }
 
@@ -182,14 +186,14 @@ async function axe(page, name) {
   await axe(page, "practice");
 
   await page.goto(`${BASE}/app/practice/run?chapter=10-real-numbers`, { waitUntil: "networkidle" });
-  await page.waitForSelector("text=Level", { timeout: 20000 });
+  await page.getByRole("button", { name: /i solved it/i }).waitFor({ timeout: 20000 });
   await shot(page, "09-practice-question", false);
   const hint = page.getByRole("button", { name: /hint/i });
   if (await hint.count()) {
     await hint.first().click();
     await page.waitForTimeout(400);
   }
-  const reveal = page.getByRole("button", { name: /show solution/i });
+  const reveal = page.getByRole("button", { name: /show worked solution/i });
   if (await reveal.count()) {
     await reveal.first().click();
     await page.waitForTimeout(600);
@@ -249,7 +253,7 @@ async function axe(page, name) {
   await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
   await shot(page, "17-mobile-today", false);
   await page.goto(`${BASE}/app/practice/run?chapter=10-real-numbers`, { waitUntil: "networkidle" });
-  await page.waitForSelector("text=Level", { timeout: 20000 });
+  await page.getByRole("button", { name: /i solved it/i }).waitFor({ timeout: 20000 });
   await shot(page, "18-mobile-practice", false);
   await context.close();
 }

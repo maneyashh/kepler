@@ -1,6 +1,35 @@
 export type Grade = 9 | 10;
 
-export type ItemType = "mcq" | "numeric" | "expression" | "multi" | "text" | "ordered";
+export type ItemType = "mcq" | "numeric" | "expression" | "multi" | "text" | "ordered" | "worked";
+
+export type DiagramName =
+  | "line-segments"
+  | "intersecting-lines"
+  | "parallel-transversal"
+  | "triangle-angles"
+  | "triangle-bisectors"
+  | "congruent-triangles"
+  | "similar-triangles"
+  | "midpoint-triangle"
+  | "parallelogram"
+  | "circle-chord"
+  | "circle-tangents"
+  | "right-triangle"
+  | "ladder"
+  | "tower"
+  | "two-poles"
+  | "tent"
+  | "rectangle"
+  | "square-quadrants"
+  | "coordinate-plane"
+  | "parabola"
+  | "histogram";
+
+export type DataTable = {
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+};
 
 export type ContentItem = {
   id: string;
@@ -21,6 +50,8 @@ export type ContentItem = {
   label?: string;
   source?: string;
   marks?: number;
+  diagram?: DiagramName;
+  table?: DataTable;
 };
 
 export type Misconception = {

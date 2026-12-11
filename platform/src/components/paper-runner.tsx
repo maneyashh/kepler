@@ -16,6 +16,8 @@ import {
 import { Pip } from "./pip";
 import { useSettings } from "./settings-provider";
 import { cn } from "@/lib/utils";
+import { DataTableView, MathDiagram } from "./math-diagram";
+import type { DataTable, DiagramName } from "@/content";
 
 type PaperItem = {
   id: string;
@@ -23,6 +25,8 @@ type PaperItem = {
   options: string[] | null;
   marks: number;
   chapterTitle: string;
+  diagram: DiagramName | null;
+  table: DataTable | null;
 };
 
 type PaperSection = {
@@ -66,6 +70,8 @@ type MarkingRow = {
   answer: string;
   solution: string;
   chapterTitle: string;
+  diagram: DiagramName | null;
+  table: DataTable | null;
 };
 
 type StartPayload = {
@@ -388,6 +394,8 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
                 <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-faint">
                   {row.chapterTitle}
                 </p>
+                {row.diagram && <MathDiagram name={row.diagram} className="mt-3 max-w-[300px] text-mute" />}
+                {row.table && <DataTableView table={row.table} />}
                 <div className="mt-3 rounded-lg border border-mint/25 bg-mint/6 p-3">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-mint">Answer</p>
                   <p className="mt-1 font-display text-lg text-ink">{row.answer || "See method"}</p>
@@ -522,6 +530,13 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
                         <p>
                           {item.prompt} <span className="font-bold">({item.marks})</span>
                         </p>
+                        {item.diagram && (
+                          <MathDiagram
+                            name={item.diagram}
+                            className="mt-2 max-w-[320px] text-black"
+                          />
+                        )}
+                        {item.table && <DataTableView table={item.table} variant="paper" />}
                         {section.name === "Section A" && item.options ? (
                           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                             {item.options.map((option, optionIndex) => (

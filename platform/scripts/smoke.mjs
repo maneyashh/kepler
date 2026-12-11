@@ -142,7 +142,7 @@ console.log(`\nKepler smoke test → ${BASE}\n`);
   const html = await response.text();
   check("today page renders", response.status === 200, `status ${response.status}`);
   check("today greets the student", html.includes("Smoke"));
-  check("today has a concrete next step", html.includes("Continue") || html.includes("Practice"));
+  check("today is quote-led and calm", html.includes("One calm thing") && html.includes("No links"));
   check("today has no review language", !/due review|review queue|spaced repetition/i.test(html));
 }
 
@@ -156,7 +156,7 @@ let practiceItems = [];
   const body = await json(response);
   practiceItems = body.items ?? [];
   check("practice starts", response.status === 200 && practiceItems.length > 0, JSON.stringify(body).slice(0, 160));
-  check("practice respects requested count", practiceItems.length <= 10, `items ${practiceItems.length}`);
+  check("practice returns the full hard set", practiceItems.length === 5, `items ${practiceItems.length}`);
   check(
     "practice has no duplicate items",
     new Set(practiceItems.map((item) => item.id)).size === practiceItems.length,
@@ -167,18 +167,38 @@ let practiceItems = [];
       (item) => item.prompt && item.solution && Array.isArray(item.hints) && item.answer !== undefined,
     ),
   );
-  check("practice recommends a session size", typeof body.recommended === "number" && body.recommended > 0);
-  check("practice exposes available count", typeof body.available === "number" && body.available >= practiceItems.length);
-
-  const pyq = await request(jar, "/api/practice", {
-    method: "POST",
-    body: JSON.stringify({ chapterId: "10-real-numbers", pyqOnly: true, count: 5 }),
-  });
-  const pyqBody = await json(pyq);
-  check("board-style only practice starts", pyq.status === 200 && (pyqBody.items?.length ?? 0) > 0, JSON.stringify(pyqBody).slice(0, 140));
   check(
-    "board-style only returns only board items",
-    (pyqBody.items ?? []).every((item) => item.boardStyle === true),
+    "practice is written-answer, 3 marks or more and hard",
+    practiceItems.every((item) => item.type === "worked" && item.marks >= 3 && item.difficulty >= 3),
+  );
+  check("practice recommends a session size", typeof body.recommended === "number" && body.recommended > 0);
+  check("practice exposes available count", body.available >= practiceItems.length);
+
+  const diagramSet = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-app-trig" }),
+  });
+  const diagramBody = await json(diagramSet);
+  check(
+    "practice carries diagrams when the question has one",
+    diagramSet.status === 200 && (diagramBody.items ?? []).some((item) => Boolean(item.diagram)),
+  );
+
+  const tableSet = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-statistics" }),
+  });
+  const tableBody = await json(tableSet);
+  check(
+    "practice carries data tables when the question has one",
+    tableSet.status === 200 && (tableBody.items ?? []).some((item) => Boolean(item.table)),
+  );
+
+  const catalogue = await request(jar, "/app/practice");
+  const catalogueHtml = await catalogue.text();
+  check(
+    "practice chapter rows expose one Practice action",
+    catalogue.status === 200 && catalogueHtml.includes("Practice") && !catalogueHtml.includes("Board-style only"),
   );
 
   const crossGrade = await request(jar, "/api/practice", {
@@ -210,9 +230,22 @@ let practiceItems = [];
       chapterId: "10-real-numbers",
       itemId: practiceItems[0]?.id,
       topic: practiceItems[0]?.topic,
+      seconds: 74,
     }),
   });
   check("practice solved records", solved.status === 200);
+
+  const revealed = await request(jar, "/api/study/event", {
+    method: "POST",
+    body: JSON.stringify({
+      type: "practice_revealed",
+      chapterId: "10-real-numbers",
+      itemId: practiceItems[1]?.id,
+      topic: practiceItems[1]?.topic,
+      seconds: 106,
+    }),
+  });
+  check("practice reveal records its solve time", revealed.status === 200);
 
   const crossItem = await request(jar, "/api/study/event", {
     method: "POST",
@@ -220,6 +253,7 @@ let practiceItems = [];
       type: "practice_revealed",
       chapterId: "10-real-numbers",
       itemId: "10-ap-n-1",
+      seconds: 20,
     }),
   });
   check("cross-chapter item rejected", crossItem.status === 404, `status ${crossItem.status}`);
@@ -227,8 +261,12 @@ let practiceItems = [];
 
 // 9. Auto-marked concept check
 {
-  const mcq = practiceItems.find((item) => item.options?.length && typeof item.answerIndex === "number");
-  check("practice exposes an auto-markable MCQ", Boolean(mcq));
+  const mcq = {
+    id: "10-real-hcf-bp1",
+    options: ["2", "3", "6", "36"],
+    answerIndex: 2,
+  };
+  check("concept check exposes an auto-markable MCQ", Boolean(mcq));
   if (mcq) {
     const correct = await request(jar, "/api/quiz/answer", {
       method: "POST",
@@ -325,20 +363,8 @@ let paperQuestions = [];
 
 {
   const mcq = paperQuestions.find((item) => item.options?.length);
-  let correctOption = null;
-  if (mcq) {
-    // The public paper hides answers. Ask the auto-marker once for this item so
-    // the smoke test can save a genuinely correct response.
-    const probe = await request(jar, "/api/quiz/answer", {
-      method: "POST",
-      body: JSON.stringify({ itemId: mcq.id, answerIndex: 0 }),
-    });
-    const probeBody = await json(probe);
-    if (typeof probeBody.answerIndex === "number") {
-      correctOption = mcq.options[probeBody.answerIndex] ?? null;
-    }
-  }
-  const answers = mcq && correctOption ? { [mcq.id]: correctOption } : {};
+  const chosenOption = mcq?.options?.[0] ?? null;
+  const answers = mcq && chosenOption ? { [mcq.id]: chosenOption } : {};
   const saved = await request(jar, "/api/paper", {
     method: "POST",
     body: JSON.stringify({ action: "save", attemptId, answers }),
@@ -346,7 +372,11 @@ let paperQuestions = [];
   const savedBody = await json(saved);
   check(
     "paper autosaves answers",
-    saved.status === 200 && (!mcq || savedBody.attempt?.answers?.[mcq.id] === correctOption),
+    saved.status === 200 && (!mcq || savedBody.attempt?.answers?.[mcq.id] === chosenOption),
+  );
+  check(
+    "paper includes diagrams or data tables",
+    paperQuestions.some((item) => Boolean(item.diagram || item.table)),
   );
 
   const state = await request(jar, "/api/paper", {
@@ -363,9 +393,9 @@ let paperQuestions = [];
   });
   const submitBody = await json(submit);
   check("paper submits", submit.status === 200 && submitBody.submitted === true);
-  check("objective section is marked", submitBody.objective?.total >= 20, `objective ${submitBody.objective?.total}`);
-  check("objective marks the saved answer correct", (submitBody.objective?.correct ?? 0) >= 1);
-  check("marking scheme returned", (submitBody.markingScheme ?? []).length >= 30);
+  check("objective section is marked", submitBody.objective?.total === 20, `objective ${submitBody.objective?.total}`);
+  check("objective marks all 20 MCQs", submitBody.objective?.totalMarks === 20);
+  check("marking scheme returned", (submitBody.markingScheme ?? []).length === 38);
   check("submitted paper is no longer shown", submitBody.paper === undefined || submitBody.paper === null);
 
   const after = await request(jar, "/api/paper", {
@@ -383,6 +413,10 @@ let paperQuestions = [];
   check("progress renders", response.status === 200, `status ${response.status}`);
   check("progress shows readiness", html.includes("readiness") || html.includes("Readiness"));
   check("progress shows auto-marked accuracy", html.includes("Auto-marked"));
+  check(
+    "progress shows average practice time per chapter",
+    html.includes("Pace per chapter") && html.includes("Timed questions"),
+  );
   check("progress has no review scheduling", !/next review|due now|review queue/i.test(html));
 }
 

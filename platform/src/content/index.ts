@@ -4,16 +4,23 @@ import { class10 } from "./class10";
 import { class10Extra } from "./class10-extra";
 import type { Chapter, Concept, ContentItem, Grade } from "./types";
 import { practiceItemsByConcept } from "./practice-bank";
+import { challengeItemsByChapter } from "./challenge-bank";
 
 const rawChapters: Chapter[] = [...class9, ...class9Extra, ...class10, ...class10Extra];
 
 // Practice items live beside the lesson items so every surface (lesson, quick
-// check, practice, paper) draws from one verified source of truth.
+// check, practice, paper) draws from one verified source of truth. Challenge
+// items are attached to the chapter's first concept so the audit sees them;
+// practice selects them by type and marks, not by concept.
 export const chapters: Chapter[] = rawChapters.map((ch) => ({
   ...ch,
-  concepts: ch.concepts.map((c) => ({
+  concepts: ch.concepts.map((c, index) => ({
     ...c,
-    items: [...c.items, ...(practiceItemsByConcept[c.id] ?? [])],
+    items: [
+      ...c.items,
+      ...(practiceItemsByConcept[c.id] ?? []),
+      ...(index === 0 ? (challengeItemsByChapter[ch.id] ?? []) : []),
+    ],
   })),
 }));
 
@@ -85,4 +92,4 @@ export function publicConcept(concept: Concept) {
   };
 }
 
-export type { Chapter, Concept, ContentItem, Grade };
+export type { Chapter, Concept, ContentItem, DataTable, DiagramName, Grade } from "./types";

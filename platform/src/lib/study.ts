@@ -1,4 +1,12 @@
-import { chaptersForGrade, getChapter, getItem, type ContentItem, type Grade } from "@/content";
+import {
+  chaptersForGrade,
+  getChapter,
+  getItem,
+  type ContentItem,
+  type DataTable,
+  type DiagramName,
+  type Grade,
+} from "@/content";
 import { studyByChapter, type ChapterStudy } from "@/content/study";
 
 /** Approximate CBSE marks weightage from the current syllabus. */
@@ -35,10 +43,10 @@ export function chapterWeightage(chapterId: string) {
   return WEIGHTAGE[chapterId] ?? 5;
 }
 
-/** Session size grows with board weightage: 8 for light chapters, 17 for heavy. */
+/** A hard session is deliberately short: five written board-level questions. */
 export function recommendedPracticeCount(chapterId: string) {
   const weight = chapterWeightage(chapterId);
-  return Math.max(8, Math.min(20, Math.round(weight * 1.7)));
+  return Math.max(4, Math.min(6, Math.round(weight / 2)));
 }
 
 export function chapterStudy(chapterId: string): ChapterStudy {
@@ -68,6 +76,8 @@ export type PracticeItem = {
   topic: string;
   chapterTitle: string;
   boardStyle: boolean;
+  diagram: DiagramName | null;
+  table: DataTable | null;
 };
 
 function answerOf(item: ContentItem) {
@@ -103,6 +113,8 @@ function toPracticeItem(item: ContentItem, topic: string, chapterTitle: string):
     topic,
     chapterTitle,
     boardStyle: /cbse|board|pyq|prelim|exemplar/i.test(item.source ?? "") || item.id.includes("-bp"),
+    diagram: item.diagram ?? null,
+    table: item.table ?? null,
   };
 }
 
@@ -110,79 +122,53 @@ export function isBoardStyle(item: ContentItem) {
   return /cbse|board|pyq|prelim|exemplar/i.test(item.source ?? "") || item.id.includes("-bp");
 }
 
+/** Practice is written-answer only, and only hard board-level work. */
+export function isHardPracticeItem(item: ContentItem) {
+  return item.type === "worked" && marksOf(item) >= 3 && item.difficulty >= 3;
+}
+
 /**
- * Draw a mixed practice set. Curated board-style questions come first, then
- * verified bank items fill the rest. Both groups are shuffled, and difficulty
- * is spread round-robin so a session never front-loads the easy questions.
+ * A practice session is every hard written-answer question for the chapter,
+ * shuffled. No MCQ, no one-mark filler, no easy warm-up.
  */
-export function getChapterPracticeItems(chapterId: string, count: number, pyqOnly = false) {
+export function getChapterPracticeItems(chapterId: string, count?: number) {
   const chapter = getChapter(chapterId);
   if (!chapter) return [];
 
   const pool = chapter.concepts.flatMap((concept) =>
-    concept.items.map((item) => ({
-      item,
-      topic: concept.title,
-      chapterTitle: chapter.title,
-    })),
+    concept.items
+      .filter(isHardPracticeItem)
+      .map((item) => ({
+        item,
+        topic: concept.title,
+        chapterTitle: chapter.title,
+      })),
   );
-  const eligible = pyqOnly ? pool.filter(({ item }) => isBoardStyle(item)) : pool;
-  const curated = eligible.filter(({ item }) => item.id.includes("-bp"));
-  const rest = eligible.filter(({ item }) => !item.id.includes("-bp"));
 
-  const buckets = new Map<number, typeof curated>();
-  for (const entry of curated) {
-    const bucket = buckets.get(entry.item.difficulty) ?? [];
-    bucket.push(entry);
-    buckets.set(entry.item.difficulty, bucket);
-  }
-  for (const bucket of buckets.values()) {
-    for (let i = bucket.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [bucket[i], bucket[j]] = [bucket[j], bucket[i]];
-    }
-  }
-
-  const picked: typeof pool = [];
-  const keys = [...buckets.keys()].sort((a, b) => a - b);
-  while (picked.length < Math.min(count, curated.length)) {
-    let progressed = false;
-    for (const key of keys) {
-      const entry = buckets.get(key)?.pop();
-      if (!entry) continue;
-      picked.push(entry);
-      progressed = true;
-      if (picked.length >= count) break;
-    }
-    if (!progressed) break;
-  }
-
-  const shuffledRest = [...rest];
-  for (let i = shuffledRest.length - 1; i > 0; i -= 1) {
+  for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
-    [shuffledRest[i], shuffledRest[j]] = [shuffledRest[j], shuffledRest[i]];
-  }
-  for (const entry of shuffledRest) {
-    if (picked.length >= count) break;
-    picked.push(entry);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
-  const order = [...picked];
-  for (let i = order.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order.map(({ item, topic, chapterTitle }) => toPracticeItem(item, topic, chapterTitle));
+  const limit = count ? Math.min(count, pool.length) : pool.length;
+  return pool
+    .slice(0, limit)
+    .map(({ item, topic, chapterTitle }) => toPracticeItem(item, topic, chapterTitle));
 }
 
 export function chapterPracticeStats(chapterId: string) {
   const chapter = getChapter(chapterId);
-  if (!chapter) return { total: 0, curated: 0, board: 0, mcq: 0, concepts: 0 };
+  if (!chapter) {
+    return { total: 0, hard: 0, three: 0, four: 0, five: 0, mcq: 0, concepts: 0 };
+  }
   const items = chapter.concepts.flatMap((concept) => concept.items);
+  const hard = items.filter(isHardPracticeItem);
   return {
-    total: items.length,
-    curated: items.filter((item) => item.id.includes("-bp")).length,
-    board: items.filter(isBoardStyle).length,
+    total: hard.length,
+    hard: hard.length,
+    three: hard.filter((item) => marksOf(item) === 3).length,
+    four: hard.filter((item) => marksOf(item) === 4).length,
+    five: hard.filter((item) => marksOf(item) === 5).length,
     mcq: items.filter((item) => item.type === "mcq").length,
     concepts: chapter.concepts.length,
   };

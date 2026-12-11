@@ -11,7 +11,6 @@ import {
 const bodySchema = z.object({
   chapterId: z.string().min(1),
   count: z.coerce.number().int().min(1).max(30).optional(),
-  pyqOnly: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -25,15 +24,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Chapter not found." }, { status: 404 });
     }
     const stats = chapterPracticeStats(chapter.id);
-    const available = body.pyqOnly ? stats.board : stats.total;
-    const requested = body.count ?? recommendedPracticeCount(chapter.id);
-    const count = Math.max(1, Math.min(available, requested));
-    const items = getChapterPracticeItems(chapter.id, count, body.pyqOnly);
+    const recommended = Math.min(recommendedPracticeCount(chapter.id), stats.hard);
+    const count = body.count ? Math.min(stats.hard, body.count) : stats.hard;
+    const items = getChapterPracticeItems(chapter.id, count);
     return NextResponse.json({
       chapter: { id: chapter.id, title: chapter.title, no: chapter.no, blurb: chapter.blurb },
-      recommended: recommendedPracticeCount(chapter.id),
-      available,
-      pyqOnly: Boolean(body.pyqOnly),
+      recommended,
+      available: stats.hard,
+      hard: stats.hard,
       items,
     });
   } catch (error) {

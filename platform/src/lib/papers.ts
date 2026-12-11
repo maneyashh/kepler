@@ -1,6 +1,14 @@
-import { chaptersForGrade, type ContentItem, type Grade } from "@/content";
+import {
+  chaptersForGrade,
+  type ContentItem,
+  type DataTable,
+  type DiagramName,
+  type Grade,
+} from "@/content";
+import { paperMcqsByGrade, paperShortByGrade } from "@/content/challenge-bank";
 
-export type PaperKind = "cbse" | "prelim";
+export type PaperKind = "cbse" | "exemplar" | "prelim";
+
 export type PaperMeta = {
   id: string;
   grade: Grade;
@@ -27,6 +35,8 @@ export type PaperQuestion = {
   chapterTitle: string;
   answer: string;
   solution: string;
+  diagram: DiagramName | null;
+  table: DataTable | null;
 };
 
 export type BuiltPaper = Omit<PaperMeta, "sections"> & {
@@ -38,84 +48,94 @@ const WRITING_MINUTES = 180;
 
 const INSTRUCTIONS = [
   "This paper has 38 questions in five sections. All questions are compulsory.",
-  "Section A has 20 MCQs of 1 mark each. Section B has 5 questions of 2 marks, Section C has 6 questions of 3 marks, Section D has 4 questions of 5 marks and Section E has 3 case-based questions of 4 marks.",
-  "Write the answer to each question in the space provided. Draw neat diagrams wherever required.",
+  "Section A has 20 one-mark MCQs. Section B has 5 questions of 2 marks, Section C has 6 questions of 3 marks, Section D has 4 questions of 5 marks and Section E has 3 case-based questions of 4 marks.",
+  "Every question is at board level or above. Show full working and draw neat diagrams wherever required.",
   "Take π = 22/7 unless stated otherwise. Do not use a calculator.",
   "There is no internal choice in this practice paper. Attempt every question.",
 ];
+
+function sections() {
+  return [
+    { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
+    { name: "Section B", detail: "Short answer questions", marksEach: 2, count: 5 },
+    { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 6 },
+    { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 4 },
+    { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
+  ];
+}
 
 export const PAPER_CATALOG: PaperMeta[] = [
   {
     id: "10-cbse-pattern-1",
     grade: 10,
     title: "CBSE Pattern Paper 1",
-    subtitle: "Balanced board blueprint · 80 marks",
+    subtitle: "Board blueprint · original hard set",
     kind: "cbse",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
     instructions: INSTRUCTIONS,
-    sections: [
-      { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
-      { name: "Section B", detail: "Short answer questions", marksEach: 2, count: 5 },
-      { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 6 },
-      { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 4 },
-      { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
-    ],
+    sections: sections(),
+  },
+  {
+    id: "10-exemplar-1",
+    grade: 10,
+    title: "Exemplar-Weighted Paper",
+    subtitle: "Proofs, applications and multi-step reasoning",
+    kind: "exemplar",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: INSTRUCTIONS,
+    sections: sections(),
   },
   {
     id: "10-prelim-1",
     grade: 10,
     title: "School Prelim Simulation",
-    subtitle: "Slightly tougher set · full 3-hour paper",
+    subtitle: "Toughest mix · full 3-hour paper",
     kind: "prelim",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
     instructions: INSTRUCTIONS,
-    sections: [
-      { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
-      { name: "Section B", detail: "Short answer questions", marksEach: 2, count: 5 },
-      { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 6 },
-      { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 4 },
-      { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
-    ],
+    sections: sections(),
   },
   {
     id: "9-cbse-pattern-1",
     grade: 9,
     title: "CBSE Pattern Paper 1",
-    subtitle: "Balanced board blueprint · 80 marks",
+    subtitle: "Board blueprint · original hard set",
     kind: "cbse",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
     instructions: INSTRUCTIONS,
-    sections: [
-      { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
-      { name: "Section B", detail: "Short answer questions", marksEach: 2, count: 5 },
-      { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 6 },
-      { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 4 },
-      { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
-    ],
+    sections: sections(),
+  },
+  {
+    id: "9-exemplar-1",
+    grade: 9,
+    title: "Exemplar-Weighted Paper",
+    subtitle: "Proofs, applications and multi-step reasoning",
+    kind: "exemplar",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: INSTRUCTIONS,
+    sections: sections(),
   },
   {
     id: "9-prelim-1",
     grade: 9,
     title: "School Prelim Simulation",
-    subtitle: "Application-heavy set · full 3-hour paper",
+    subtitle: "Toughest mix · full 3-hour paper",
     kind: "prelim",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
     instructions: INSTRUCTIONS,
-    sections: [
-      { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
-      { name: "Section B", detail: "Short answer questions", marksEach: 2, count: 5 },
-      { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 6 },
-      { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 4 },
-      { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
-    ],
+    sections: sections(),
   },
 ];
 
@@ -159,16 +179,22 @@ type PoolItem = {
   chapterId: string;
 };
 
-function buildPool(grade: Grade): PoolItem[] {
+function buildChallengePool(grade: Grade): PoolItem[] {
   return chaptersForGrade(grade).flatMap((chapter) =>
     chapter.concepts.flatMap((concept) =>
-      concept.items.map((item) => ({
-        item,
-        chapterTitle: chapter.title,
-        chapterId: chapter.id,
-      })),
+      concept.items
+        .filter((item) => item.type === "worked" && (item.marks ?? 0) >= 3)
+        .map((item) => ({
+          item,
+          chapterTitle: chapter.title,
+          chapterId: chapter.id,
+        })),
     ),
   );
+}
+
+function paperPool(items: ContentItem[], label: string): PoolItem[] {
+  return items.map((item) => ({ item, chapterTitle: label, chapterId: "mixed" }));
 }
 
 function pickBalanced(
@@ -220,43 +246,28 @@ export function buildPaper(paperId: string): BuiltPaper | null {
   const meta = getPaperMeta(paperId);
   if (!meta) return null;
   const random = makeRandom(hashSeed(paperId) + meta.grade * 991);
-  const pool = buildPool(meta.grade);
+  const challenge = buildChallengePool(meta.grade);
+  const mcqs = paperPool(paperMcqsByGrade[meta.grade], "Mixed drill");
+  const shorts = paperPool(paperShortByGrade[meta.grade], "Mixed drill");
   const used = new Set<string>();
-
-  const mcq = (entry: PoolItem) =>
-    entry.item.type === "mcq" && Boolean(entry.item.options?.length) && entry.item.difficulty <= 3;
-  const short = (entry: PoolItem) =>
-    entry.item.type !== "mcq" && entry.item.difficulty <= 3 && entry.item.prompt.length >= 20;
-  const medium = (entry: PoolItem) =>
-    entry.item.type !== "mcq" && entry.item.difficulty >= 2 && entry.item.prompt.length >= 25;
-  const long = (entry: PoolItem) =>
-    entry.item.type !== "mcq" && entry.item.difficulty >= 3 && entry.item.prompt.length >= 30;
-  const caseBased = (entry: PoolItem) =>
-    entry.item.type !== "mcq" && entry.item.difficulty >= 3 && entry.item.prompt.length >= 55;
 
   const sections = meta.sections.map((section) => {
     let entries: PoolItem[] = [];
     if (section.name === "Section A") {
-      entries = pickBalanced(pool, used, section.count, mcq, random);
+      entries = pickBalanced(mcqs, used, section.count, (entry) => Boolean(entry.item.options?.length), random);
     } else if (section.name === "Section B") {
-      entries = pickBalanced(pool, used, section.count, short, random);
+      entries = pickBalanced(shorts, used, section.count, () => true, random);
     } else if (section.name === "Section C") {
-      entries = pickBalanced(pool, used, section.count, medium, random);
+      entries = pickBalanced(challenge, used, section.count, (entry) => entry.item.marks === 3, random);
     } else if (section.name === "Section D") {
-      entries = pickBalanced(pool, used, section.count, long, random);
+      entries = pickBalanced(challenge, used, section.count, (entry) => entry.item.marks === 5, random);
     } else {
-      entries = pickBalanced(pool, used, section.count, caseBased, random);
+      entries = pickBalanced(challenge, used, section.count, (entry) => entry.item.marks === 4, random);
       if (entries.length < section.count) {
         entries = entries.concat(
-          pickBalanced(pool, used, section.count - entries.length, long, random),
+          pickBalanced(challenge, used, section.count - entries.length, (entry) => entry.item.marks === 3, random),
         );
       }
-    }
-    // Never leave a blueprint section under-filled; top up from any unused item.
-    if (entries.length < section.count) {
-      entries = entries.concat(
-        pickBalanced(pool, used, section.count - entries.length, () => true, random),
-      );
     }
     return {
       ...section,
@@ -268,6 +279,8 @@ export function buildPaper(paperId: string): BuiltPaper | null {
         chapterTitle: entry.chapterTitle,
         answer: answerOf(entry.item),
         solution: entry.item.solution,
+        diagram: entry.item.diagram ?? null,
+        table: entry.item.table ?? null,
       })),
     };
   });
@@ -287,7 +300,7 @@ export function publicPaper(paper: BuiltPaper) {
     instructions: paper.instructions,
     duration: `${paper.readingMinutes} min reading + ${Math.round(paper.writingMinutes / 60)} hours writing`,
     disclaimer:
-      "Kepler practice paper built from the verified chapter bank. It follows the CBSE blueprint but is not an official CBSE release.",
+      "Kepler practice paper built from an original board-level question bank. It follows the CBSE blueprint but is not an official CBSE release.",
     sections: paper.sections.map((section) => ({
       name: section.name,
       detail: section.detail,
@@ -298,6 +311,8 @@ export function publicPaper(paper: BuiltPaper) {
         options: item.options,
         marks: item.marks,
         chapterTitle: item.chapterTitle,
+        diagram: item.diagram,
+        table: item.table,
       })),
     })),
   };
@@ -312,6 +327,8 @@ export function paperMarkingScheme(paper: BuiltPaper) {
       answer: item.answer,
       solution: item.solution,
       chapterTitle: item.chapterTitle,
+      diagram: item.diagram,
+      table: item.table,
     })),
   );
 }

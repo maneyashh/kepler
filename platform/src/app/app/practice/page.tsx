@@ -1,23 +1,10 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  FileText,
-  Layers,
-  Timer,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, FileText, Layers, Timer } from "lucide-react";
 import { requireOnboarded } from "@/lib/auth";
 import { chaptersForGrade, type Grade } from "@/content";
 import { getChapterMastery } from "@/lib/engine";
-import {
-  chapterPracticeStats,
-  chapterWeightage,
-  recommendedPracticeCount,
-} from "@/lib/study";
+import { chapterPracticeStats, chapterWeightage } from "@/lib/study";
 import { Meter } from "@/components/meter";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Practice — Kepler" };
 
@@ -32,11 +19,11 @@ export default async function PracticePage() {
       <header className="max-w-2xl">
         <p className="eyebrow">Practice · Class {grade}</p>
         <h1 className="mt-2 font-display text-4xl font-bold tracking-tight">
-          Pick a chapter. The questions are random.
+          Pick a chapter. Every question is board-level.
         </h1>
         <p className="mt-3 text-mute">
-          High-pick board-style questions first, then verified bank questions to fill the set. No
-          topic picking, no repeated pattern — just the chapter the way an exam mixes it.
+          Written-answer questions only, drawn at random from 3, 4 and 5-mark board work. Solve on
+          paper, then claim it or read the worked solution.
         </p>
       </header>
 
@@ -54,8 +41,8 @@ export default async function PracticePage() {
           <div>
             <h2 className="font-display text-xl font-bold">Full sample paper</h2>
             <p className="mt-1 max-w-xl text-sm text-mute">
-              15 minutes of reading time, then 3 hours of writing. The timer is real: at the end,
-              the paper is collected and no longer shown.
+              A harder board-pattern paper: 15 minutes reading, then 3 hours writing. Timer is
+              real, and the paper is collected at the end.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <span className="chip">
@@ -72,39 +59,11 @@ export default async function PracticePage() {
         </Link>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        {[
-          {
-            icon: Zap,
-            title: "Board-style first",
-            body: "Curated CBSE-pattern questions are prioritised, then the verified bank fills the rest.",
-          },
-          {
-            icon: BookOpen,
-            title: "Reveal after a real attempt",
-            body: "Solve on paper. Claim it, or reveal the worked solution — there is no fake score.",
-          },
-          {
-            icon: CheckCircle2,
-            title: "Auto-marked checks",
-            body: "The concept check in each chapter is marked by the maths engine and updates mastery.",
-          },
-        ].map((item) => (
-          <div key={item.title} className="panel p-4">
-            <item.icon size={19} className="text-accent" />
-            <p className="mt-2 font-display font-bold">{item.title}</p>
-            <p className="mt-1 text-xs leading-relaxed text-mute">{item.body}</p>
-          </div>
-        ))}
-      </section>
-
       <section>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="font-display text-xl font-bold">Chapters · Class {grade}</h2>
-            <p className="mt-1 text-sm text-mute">
-              Session size grows with board weightage. Every set is drawn fresh.
-            </p>
+            <p className="mt-1 text-sm text-mute">Five written questions per chapter, shuffled.</p>
           </div>
           <span className="chip">{chapters.length} chapters</span>
         </div>
@@ -117,13 +76,8 @@ export default async function PracticePage() {
               ? rows.reduce((sum, row) => sum + (row.evidence > 0 ? row.estimate : 0), 0) /
                 rows.length
               : 0;
-            const recommended = Math.min(recommendedPracticeCount(chapter.id), stats.total);
-            const boardOnly = stats.board;
             return (
-              <article
-                key={chapter.id}
-                className="panel p-5 transition hover:border-accent/40"
-              >
+              <article key={chapter.id} className="panel p-5 transition hover:border-accent/40">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-faint">
@@ -131,9 +85,11 @@ export default async function PracticePage() {
                       <span aria-hidden>·</span>
                       <span>{chapterWeightage(chapter.id)} marks in boards</span>
                       <span aria-hidden>·</span>
-                      <span>{stats.total} questions</span>
+                      <span>{stats.total} hard questions</span>
                       <span aria-hidden>·</span>
-                      <span>{stats.curated} board-style</span>
+                      <span>
+                        {stats.three}×3 · {stats.four}×4 · {stats.five}×5
+                      </span>
                     </div>
                     <h3 className="mt-1 font-display text-xl font-bold">{chapter.title}</h3>
                     <p className="mt-1 text-sm text-mute">{chapter.blurb}</p>
@@ -147,26 +103,12 @@ export default async function PracticePage() {
                       </span>
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
+                  <div className="flex shrink-0">
                     <Link
                       href={`/app/practice/run?chapter=${chapter.id}`}
                       className="btn-primary text-sm"
                     >
-                      Practice {recommended} <ArrowRight size={14} />
-                    </Link>
-                    {boardOnly > 0 && (
-                      <Link
-                        href={`/app/practice/run?chapter=${chapter.id}&pyq=1`}
-                        className="btn-ghost text-sm"
-                      >
-                        Board-style only
-                      </Link>
-                    )}
-                    <Link
-                      href={`/app/chapters/${chapter.id}/notes`}
-                      className={cn("btn-quiet text-sm")}
-                    >
-                      Notes
+                      Practice <ArrowRight size={14} />
                     </Link>
                   </div>
                 </div>

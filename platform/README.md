@@ -2,7 +2,8 @@
 
 Kepler is a student-only CBSE Maths workspace for **Class 9 and Class 10 (Standard 041)**. It
 gives you the chapter notes, a mind map, a formula sheet and an auto-marked concept check, then
-lets you practise the chapter with fresh board-style questions and sit a full timed sample paper.
+lets you practise the chapter with hard written-answer questions and sit a full timed sample paper
+at CBSE / Exemplar / school-prelim difficulty.
 
 The original v1 demo still lives at the repository root. This folder is the real product and runs
 on port **3100**.
@@ -13,20 +14,26 @@ on port **3100**.
 
 ## What it covers
 
-| | Chapters | Concepts | Verified items | Curated board-style |
-| --- | --- | --- | --- | --- |
-| Class 9 | 12 | 28 | 277 | 68 |
-| Class 10 (Standard) | 14 | 31 | 326 | 88 |
-| **Total** | **26** | **59** | **603** | **156** |
+| | Chapters | Concepts | Verified items | Hard practice | Paper-only |
+| --- | --- | --- | --- | --- | --- |
+| Class 9 | 12 | 28 | 337 | 60 | 25 |
+| Class 10 (Standard) | 14 | 31 | 396 | 70 | 25 |
+| **Total** | **26** | **59** | **733** | **130** | **50** |
 
 Every Class 9 and Class 10 Standard chapter is present: number systems, polynomials, coordinate
 geometry, linear equations, Euclid, lines and angles, triangles, quadrilaterals, circles, Heron,
 mensuration, statistics, real numbers, quadratics, APs, trigonometry, applications of
 trigonometry, areas related to circles and probability.
 
-Each concept carries an outcome, a worked example, misconceptions and graded hints. Items are MCQ,
-numeric, symbolic expression, multi-part or short text. Symbolic answers are checked with
-**mathjs** equivalence, never by a language model.
+Each concept carries an outcome, a worked example, misconceptions and graded hints. Lesson and
+concept-check items are MCQ, numeric, symbolic expression, multi-part or short text. Symbolic
+answers are checked with **mathjs** equivalence, never by a language model.
+
+Practice is deliberately hard-only. Each chapter has five original written-answer questions
+calibrated to RD Sharma, RS Aggarwal, NCERT, Exemplar, CBSE board papers and hard school prelims.
+They carry 3, 4 or 5 marks, and may include an SVG diagram or a data table. The items are original
+and labelled honestly as “CBSE pattern · original”, “Exemplar-level” or “School prelim style” —
+nothing is reproduced verbatim from a copyrighted book or paper.
 
 ---
 
@@ -36,16 +43,19 @@ numeric, symbolic expression, multi-part or short text. Symbolic answers are che
 2. **See the shape.** The mind map puts every branch of the chapter on one screen.
 3. **Check.** A short multiple-choice concept check is marked by the maths engine. Wrong answers
    still explain the idea, and every response updates mastery.
-4. **Practise.** Pick a chapter, not a topic. A fresh set is drawn each time: curated board-style
-   questions first, then the verified bank. Solve on paper and either claim the question or reveal
-   the worked solution. There is no fake score and no timer.
-5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint: 15 minutes of reading time, then
-   3 hours of writing. Answers autosave, the clock is server-timed, and at the deadline the paper is
-   collected and no longer shown.
+4. **Practise.** Pick a chapter and press one **Practice** button. Every set is five hard
+   written-answer questions at 3, 4 or 5 marks — never warm-up MCQs. Questions can carry diagrams
+   or data tables, and a per-question timer resets to 0 on each new question and records your solve
+   time. Solve on paper, then claim the question or reveal the full worked solution.
+5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint: 20 hard MCQs, 2-mark short
+   answers, 6×3, 4×5 and 3×4-mark case-based questions. Reading time is 15 minutes, writing is
+   3 hours. Answers autosave, the clock is server-timed, and at the deadline the paper is collected
+   and no longer shown. Diagrams and data tables appear in both the paper and the marking scheme.
 
-Today and Progress use what you actually did: chapters touched, auto-marked accuracy, practice
-volume, consistency, recent answers and a weighted readiness score. Mastery is never hand-set, and
-revealing a solution never raises it.
+Today is deliberately quiet: a rotating motivational quote, one calm study reminder and no links
+out to other sections. Progress uses what you actually did: chapters touched, auto-marked accuracy,
+practice volume, consistency, recent answers, weighted readiness and **average solve time per
+chapter**. Mastery is never hand-set, and revealing a solution never raises it.
 
 ---
 
@@ -73,8 +83,8 @@ npm run seed
 ```
 
 That creates `demo@kepler.test` / `kepler-demo-2026`, onboards it as a Class 10 student and seeds a
-believable trail across several chapters, including one deliberately weak chapter. Use
-`RESEED=1 npm run seed` to add another round of evidence.
+believable trail across several chapters, including real practice timings and one deliberately weak
+chapter. Use `RESEED=1 npm run seed` to add another round of evidence.
 
 Data lives in `platform/data/pg` (embedded Postgres). Delete that folder to start clean.
 
@@ -84,16 +94,16 @@ Data lives in `platform/data/pg` (embedded Postgres). Delete that folder to star
 
 | Route | Purpose |
 | --- | --- |
-| `/app` | Today: one concrete study move, readiness and recent activity |
+| `/app` | Today: rotating quote, one calm study reminder, no links or scores |
 | `/app/chapters` | Every chapter and its notes → map → formulas → check loop |
 | `/app/chapters/[id]/notes` | Notes, formula sheet, worked examples and auto-marked concept check |
 | `/app/chapters/[id]/map` | Server-rendered chapter mind map |
 | `/app/chapters/[id]/test` | Full-chapter MCQ check |
-| `/app/practice` | Chapter-first practice with weightage-based session sizes |
-| `/app/practice/run?chapter=…` | Self-paced runner: hint, reveal, claim solved |
+| `/app/practice` | Chapter-first practice with one Practice action and hard-question counts |
+| `/app/practice/run?chapter=…` | Hard written-answer runner: timer, diagrams, hint, reveal, claim solved |
 | `/app/practice/paper` | Paper catalogue and timer explainer |
 | `/app/practice/paper/[paperId]` | Timed paper: reading lock, writing countdown, autosave, marking scheme |
-| `/app/progress` | Coverage, accuracy, practice volume, consistency, heatmap and per-chapter insight |
+| `/app/progress` | Coverage, accuracy, practice pace, consistency, heatmap and per-chapter insight |
 
 ---
 
@@ -117,20 +127,23 @@ src/
       health                 content audit + status
   content/
     study.ts                 authored overview, key ideas, formulas, mind-map branches, tips
-    practice-bank.ts         156 curated board-style items
+    practice-bank.ts         concept-check and lesson items
+    challenge-9.ts           hard Class 9 practice (5 written items per chapter)
+    challenge-10.ts          hard Class 10 practice (5 written items per chapter)
+    paper-bank.ts            20 hard MCQs and 5 two-mark questions per grade
     (concept banks)          lesson items merged into one verified bank
-  components/                UI, Pip dock, runners, meters, access panel
+  components/                UI, Pip dock, runners, meters, access panel, maths diagrams
   lib/
     engine.ts                mastery, attempts, events
-    activity.ts              readiness, streaks, heatmap, chapter activity
-    study.ts                 weightage, practice selection, quiz selection, formula of the day
-    papers.ts                paper blueprint, deterministic builder, marking scheme
+    activity.ts              readiness, streaks, heatmap, chapter activity and pace
+    study.ts                 weightage, hard practice selection, quiz selection, formula of the day
+    papers.ts                paper blueprint, hard deterministic builder, marking scheme
     math/verify.ts           deterministic answer equivalence
     db/                      PGlite + Drizzle, lazy singleton
     auth.ts                  scrypt hashing, httpOnly sessions
     content-audit.ts         integrity gate
 scripts/
-  smoke.mjs                  78 end-to-end API checks
+  smoke.mjs                  83 end-to-end API checks
   visual-check.mjs           screenshots, overflow, axe
   seed-demo.mjs              demo account + evidence
 ```
@@ -163,9 +176,12 @@ only auto-marked answers feed accuracy and mastery.
 ### Timed papers
 
 `src/lib/papers.ts` defines the 80-mark blueprint: Section A 20×1, B 5×2, C 6×3, D 4×5 and E 3×4.
-The builder draws from the verified bank deterministically per paper id. Attempts persist
-`startedAt`, `readingEndsAt`, `writingEndsAt`, answers and state server-side. Expired attempts return
-no paper content to the client.
+The builder draws Section A from the 20 hard paper-only MCQs, Section B from the paper-only
+two-mark bank, and Sections C–E from the 3, 4 and 5-mark challenge items, deterministically per
+paper id and balanced across chapters. Every paper is original, labelled as a Kepler practice
+paper, and never presented as an official CBSE release. Public payloads and marking schemes carry
+the diagram and table data. Attempts persist `startedAt`, `readingEndsAt`, `writingEndsAt`, answers
+and state server-side. Expired attempts return no paper content to the client.
 
 ---
 
@@ -196,10 +212,11 @@ npm run smoke        # server must be running
 npm run visual       # server must be running; writes screenshots to temp
 ```
 
-`smoke.mjs` covers health/audit, auth, onboarding, Today, practice selection, reveal/claim events,
+`smoke.mjs` covers health/audit, auth, onboarding, the calm Today page, hard-only practice selection
+(including diagrams and data tables), single-action chapter rows, timed reveal/claim events,
 auto-marked concept checks, cross-grade rejection, every core page, notes content, the paper
 catalogue, the full paper lifecycle (reading window, writing window, autosave, submit, hidden after
-submission), progress and logout.
+submission), the marking scheme and progress pace analytics.
 
 `/api/health` returns the content audit: duplicates, missing hints or solutions, canonical answers
 that do not verify, bad chapter/concept links and unknown prerequisites. A red audit is a failing
@@ -225,6 +242,7 @@ product.
 
 - No teacher or admin dashboard. This is student-facing only.
 - No diagnose or review sections.
+- No easy warm-up drills in practice: every item is board level or above.
 - No runtime LLM grading or content generation.
 - No “officially CBSE” claim.
 - No guilt mechanics. Consistency is shown, not used to shame.
@@ -233,8 +251,8 @@ product.
 
 ## Next, in priority order
 
-1. More curated board-style items for the lighter chapters, then diagram and step-ordering items
-   for geometry proofs that symbolic checking cannot cover.
+1. Deepen the hard banks from 5 to 8–10 questions per chapter, then add construction- and
+   proof-step items that symbolic checking cannot cover.
 2. Authoring pass for Hindi/Hinglish explanations.
 3. Parent-shareable progress summary that still requires no teacher account.
 4. Postgres deployment, rate limiting and consent retention before any public cohort.

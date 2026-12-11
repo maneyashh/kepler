@@ -29,7 +29,13 @@ export default async function PaperCatalogPage() {
           <article key={paper.id} className="panel flex flex-col p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="eyebrow">{paper.kind === "cbse" ? "Board pattern" : "School prelim"}</p>
+                <p className="eyebrow">
+                  {paper.kind === "cbse"
+                    ? "Board pattern · original"
+                    : paper.kind === "exemplar"
+                      ? "Exemplar-level · original"
+                      : "School prelim · original"}
+                </p>
                 <h2 className="mt-2 font-display text-2xl font-bold">{paper.title}</h2>
                 <p className="mt-1 text-sm text-mute">{paper.subtitle}</p>
               </div>

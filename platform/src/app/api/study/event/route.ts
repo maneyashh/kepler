@@ -19,6 +19,7 @@ const bodySchema = z.object({
   title: z.string().max(160).optional(),
   score: z.coerce.number().int().min(0).optional(),
   total: z.coerce.number().int().min(0).optional(),
+  seconds: z.coerce.number().int().min(0).max(7200).optional(),
 });
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       title: body.title ?? null,
       score: body.score ?? null,
       total: body.total ?? null,
+      seconds: body.seconds ?? null,
     });
     return NextResponse.json({ ok: true });
   } catch (error) {

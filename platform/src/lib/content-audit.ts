@@ -1,4 +1,5 @@
 import { chapters, concepts, totalItems, type ContentItem } from "@/content";
+import { paperShortByGrade, paperMcqsByGrade } from "@/content/challenge-bank";
 import { verifyItem } from "@/lib/math/verify";
 
 export type AuditIssue = {
@@ -16,6 +17,8 @@ function canonicalAnswer(item: ContentItem): string {
       return item.answer.value ?? "";
     case "multi":
       return (item.answer.values ?? []).join(", ");
+    case "worked":
+      return item.answer.display ?? "";
     case "text":
     case "ordered":
       return item.answer.accepted?.[0] ?? item.answer.value ?? "";
@@ -145,6 +148,31 @@ export function auditContent() {
           });
         }
       }
+    }
+  }
+
+  // Paper-only items live outside the chapter tree, so audit them separately.
+  const paperItems = [
+    ...paperShortByGrade[9],
+    ...paperShortByGrade[10],
+    ...paperMcqsByGrade[9],
+    ...paperMcqsByGrade[10],
+  ];
+  for (const item of paperItems) {
+    if (seenItems.has(item.id)) {
+      issues.push({ itemId: item.id, conceptId: "paper", problem: "Duplicate item id." });
+    }
+    seenItems.add(item.id);
+    if (item.hints.length < 2) {
+      issues.push({ itemId: item.id, conceptId: "paper", problem: "Needs at least 2 hints." });
+    }
+    const canonical = canonicalAnswer(item);
+    if (!verifyItem(item, canonical).correct) {
+      issues.push({
+        itemId: item.id,
+        conceptId: "paper",
+        problem: `Canonical answer "${canonical}" does not verify.`,
+      });
     }
   }
 

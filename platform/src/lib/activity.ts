@@ -33,6 +33,9 @@ export type ChapterActivity = {
   quizAttempts: number;
   quizCorrect: number;
   notesRead: number;
+  practiceSeconds: number;
+  timedQuestions: number;
+  averageSeconds: number | null;
   lastActive: Date | null;
 };
 
@@ -45,6 +48,9 @@ export type ActivitySummary = {
   totalRevealed: number;
   totalAttempts: number;
   totalCorrect: number;
+  practiceSeconds: number;
+  timedQuestions: number;
+  averageSeconds: number | null;
   todaySolved: number;
   todayQuiz: number;
   streak: number;
@@ -113,6 +119,9 @@ export async function getActivitySummary(userId: string, grade: Grade): Promise<
       quizAttempts: 0,
       quizCorrect: 0,
       notesRead: 0,
+      practiceSeconds: 0,
+      timedQuestions: 0,
+      averageSeconds: null,
       lastActive: null,
     });
   }
@@ -134,6 +143,8 @@ export async function getActivitySummary(userId: string, grade: Grade): Promise<
 
   let totalSolved = 0;
   let totalRevealed = 0;
+  let totalPracticeSeconds = 0;
+  let totalTimedQuestions = 0;
   let todaySolved = 0;
   let todayQuiz = 0;
   const today = dayKey(new Date());
@@ -155,16 +166,29 @@ export async function getActivitySummary(userId: string, grade: Grade): Promise<
     const created = new Date(event.createdAt);
     entry.lastActive = !entry.lastActive || created > entry.lastActive ? created : entry.lastActive;
 
+    const seconds = typeof meta.seconds === "number" ? meta.seconds : 0;
     if (event.type === "practice_solved") {
       entry.practiced += 1;
       entry.solved += 1;
       totalSolved += 1;
       if (dayKey(created) === today) todaySolved += 1;
+      if (seconds > 0) {
+        entry.practiceSeconds += seconds;
+        entry.timedQuestions += 1;
+        totalPracticeSeconds += seconds;
+        totalTimedQuestions += 1;
+      }
       bump(created);
     } else if (event.type === "practice_revealed") {
       entry.practiced += 1;
       entry.revealed += 1;
       totalRevealed += 1;
+      if (seconds > 0) {
+        entry.practiceSeconds += seconds;
+        entry.timedQuestions += 1;
+        totalPracticeSeconds += seconds;
+        totalTimedQuestions += 1;
+      }
       bump(created);
     } else if (event.type === "notes_view") {
       entry.notesRead += 1;
@@ -186,8 +210,17 @@ export async function getActivitySummary(userId: string, grade: Grade): Promise<
     bump(created);
   }
 
+  for (const entry of chapterMap.values()) {
+    entry.averageSeconds = entry.timedQuestions
+      ? Math.round(entry.practiceSeconds / entry.timedQuestions)
+      : null;
+  }
+
   const totalAttempts = attempts.length;
   const totalCorrect = attempts.filter((attempt) => attempt.correct).length;
+  const averageSeconds = totalTimedQuestions
+    ? Math.round(totalPracticeSeconds / totalTimedQuestions)
+    : null;
 
   const activeDays = new Set(activityDays.keys()).size;
   const recentDays = Array.from({ length: 14 }, (_, index) => {
@@ -300,6 +333,9 @@ export async function getActivitySummary(userId: string, grade: Grade): Promise<
     totalRevealed,
     totalAttempts,
     totalCorrect,
+    practiceSeconds: totalPracticeSeconds,
+    timedQuestions: totalTimedQuestions,
+    averageSeconds,
     todaySolved,
     todayQuiz,
     streak,

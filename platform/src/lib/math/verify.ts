@@ -241,8 +241,11 @@ export function verifyItem(item: ContentItem, rawAnswer: string): VerifyResult {
       const correct = sameSet(answer, item.answer.values ?? []);
       return { correct, expected };
     }
+    case "worked":
     case "text": {
-      const accepted = item.answer.accepted ?? [item.answer.value ?? ""];
+      const accepted = item.answer.accepted ?? [
+        item.answer.value ?? item.answer.display ?? "",
+      ];
       const normalized = normalizeText(answer);
       const correct = accepted.some((candidate) => normalizeText(candidate) === normalized);
       return { correct, expected };

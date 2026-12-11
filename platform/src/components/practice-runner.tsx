@@ -7,18 +7,20 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Clock,
   Eye,
   Lightbulb,
   Loader2,
   RefreshCw,
   Sparkles,
   Volume2,
-  X,
 } from "lucide-react";
 import { Pip } from "./pip";
 import { Meter } from "./meter";
 import { useSettings } from "./settings-provider";
+import { DataTableView, MathDiagram } from "./math-diagram";
 import { cn } from "@/lib/utils";
+import type { DataTable, DiagramName } from "@/content";
 
 type PracticeItem = {
   id: string;
@@ -35,28 +37,34 @@ type PracticeItem = {
   topic: string;
   chapterTitle: string;
   boardStyle: boolean;
+  diagram: DiagramName | null;
+  table: DataTable | null;
 };
 
 type StartResponse = {
   chapter: { id: string; title: string; no: number; blurb: string };
   recommended: number;
   available: number;
-  pyqOnly: boolean;
+  hard: number;
   items: PracticeItem[];
 };
 
 type Logged = { solved: Set<string>; revealed: Set<string> };
 
+function formatTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export function PracticeRunner({
   chapterId,
   chapterTitle,
   count,
-  pyqOnly = false,
 }: {
   chapterId: string;
   chapterTitle: string;
   count?: number;
-  pyqOnly?: boolean;
 }) {
   const { settings, speak, stop, speaking } = useSettings();
   const [data, setData] = useState<StartResponse | null>(null);
@@ -67,11 +75,13 @@ export function PracticeRunner({
   const [hintsShown, setHintsShown] = useState(0);
   const [solved, setSolved] = useState(0);
   const [revealedCount, setRevealedCount] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [timings, setTimings] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const logged = useRef<Logged>({ solved: new Set(), revealed: new Set() });
 
   const log = useCallback(
-    (type: "practice_solved" | "practice_revealed", item: PracticeItem) => {
+    (type: "practice_solved" | "practice_revealed", item: PracticeItem, elapsed: number) => {
       if (type === "practice_solved") {
         if (logged.current.solved.has(item.id)) return;
         logged.current.solved.add(item.id);
@@ -79,6 +89,7 @@ export function PracticeRunner({
         if (logged.current.revealed.has(item.id)) return;
         logged.current.revealed.add(item.id);
       }
+      setTimings((current) => [...current, elapsed]);
       void fetch("/api/study/event", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -87,6 +98,7 @@ export function PracticeRunner({
           chapterId,
           itemId: item.id,
           topic: item.topic,
+          seconds: elapsed,
         }),
       }).catch(() => undefined);
     },
@@ -102,12 +114,14 @@ export function PracticeRunner({
     setHintsShown(0);
     setSolved(0);
     setRevealedCount(0);
+    setSeconds(0);
+    setTimings([]);
     logged.current = { solved: new Set(), revealed: new Set() };
     try {
       const response = await fetch("/api/practice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chapterId, count, pyqOnly }),
+        body: JSON.stringify({ chapterId, count }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Could not build this set.");
@@ -117,7 +131,7 @@ export function PracticeRunner({
     } finally {
       setLoading(false);
     }
-  }, [chapterId, count, pyqOnly]);
+  }, [chapterId, count]);
 
   useEffect(() => {
     void load();
@@ -127,11 +141,17 @@ export function PracticeRunner({
 
   useEffect(() => {
     if (!current || !settings.readAloud) return;
-    speak(
-      `${current.prompt}${current.options?.length ? `. Options: ${current.options.join(", ")}.` : ""}`,
-    );
+    speak(current.prompt);
     return () => stop();
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The clock belongs to one question at a time. A new question resets it to 0.
+  useEffect(() => {
+    setSeconds(0);
+    if (!current || done || revealed) return;
+    const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [current?.id, done, revealed]);
 
   function next() {
     if (!data) return;
@@ -149,13 +169,13 @@ export function PracticeRunner({
     if (!current || revealed) return;
     setRevealed(true);
     setRevealedCount((value) => value + 1);
-    log("practice_revealed", current);
+    log("practice_revealed", current, seconds);
   }
 
   function claimSolved() {
     if (!current) return;
     setSolved((value) => value + 1);
-    log("practice_solved", current);
+    log("practice_solved", current, seconds);
     next();
   }
 
@@ -164,7 +184,7 @@ export function PracticeRunner({
       <div className="mx-auto flex max-w-xl flex-col items-center justify-center py-24 text-center">
         <Pip size={104} mood="think" />
         <p className="mt-4 flex items-center gap-2 text-sm text-mute">
-          <Loader2 size={15} className="animate-spin" /> Choosing questions across{" "}
+          <Loader2 size={15} className="animate-spin" /> Choosing hard questions from{" "}
           {chapterTitle}…
         </p>
       </div>
@@ -191,6 +211,9 @@ export function PracticeRunner({
 
   if (done) {
     const total = data?.items.length ?? 0;
+    const average = timings.length
+      ? Math.round(timings.reduce((sum, value) => sum + value, 0) / timings.length)
+      : 0;
     return (
       <div className="mx-auto max-w-2xl">
         <div className="panel p-7 text-center sm:p-10">
@@ -200,10 +223,10 @@ export function PracticeRunner({
           <p className="mt-2 eyebrow">Practice set complete</p>
           <h1 className="mt-2 font-display text-3xl font-bold">{chapterTitle}</h1>
           <p className="mt-2 text-sm text-mute">
-            You worked through {total} questions. Solved on your own: {solved}. Solutions
-            revealed: {revealedCount}.
+            You worked through {total} board-level questions. Solved on your own: {solved}.
+            Solutions revealed: {revealedCount}.
           </p>
-          <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3">
+          <div className="mx-auto mt-6 grid max-w-lg grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="panel-soft p-4">
               <p className="font-display text-2xl font-bold text-ink">{total}</p>
               <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Questions</p>
@@ -216,10 +239,16 @@ export function PracticeRunner({
               <p className="font-display text-2xl font-bold text-amber">{revealedCount}</p>
               <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Revealed</p>
             </div>
+            <div className="panel-soft p-4">
+              <p className="font-display text-2xl font-bold text-accent">
+                {average ? formatTime(average) : "—"}
+              </p>
+              <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Avg time</p>
+            </div>
           </div>
           <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-faint">
-            Practice is self-paced, so these numbers are what you reported. The concept check in
-            the notes is auto-marked, and that is what feeds your mastery.
+            The timer is a pace guide, not a penalty. Your average time appears in Progress so you
+            can see which chapters need a calmer, slower pass.
           </p>
           <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
             <button type="button" onClick={() => void load()} className="btn-primary">
@@ -239,7 +268,6 @@ export function PracticeRunner({
 
   if (!data || !current) return null;
   const progress = data.items.length ? index / data.items.length : 0;
-  const label = current.boardStyle ? "Board-style" : "Verified bank";
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -259,12 +287,22 @@ export function PracticeRunner({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="chip">{current.topic}</span>
-            <span className={cn(current.boardStyle ? "chip-accent" : "chip")}>{label}</span>
-            <span className="chip">{current.marks} mark{current.marks === 1 ? "" : "s"}</span>
+            <span className="chip-accent">{current.source ?? "Board level"}</span>
+            <span className="chip">
+              {current.marks} mark{current.marks === 1 ? "" : "s"}
+            </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] uppercase tracking-[0.14em] text-faint">
-              Level {current.difficulty}/5
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-display text-xs font-bold tabular-nums",
+                seconds >= 300
+                  ? "border-amber/40 bg-amber/10 text-amber"
+                  : "border-line bg-deep/60 text-mute",
+              )}
+              aria-live="off"
+            >
+              <Clock size={13} /> {formatTime(seconds)}
             </span>
             <button
               type="button"
@@ -273,9 +311,7 @@ export function PracticeRunner({
                   stop();
                   return;
                 }
-                speak(
-                  `${current.prompt}${current.options?.length ? `. Options: ${current.options.join(", ")}.` : ""}`,
-                );
+                speak(current.prompt);
               }}
               className="btn-quiet h-9 w-9 rounded-full p-0"
               aria-label={speaking ? "Stop reading" : "Read the question aloud"}
@@ -288,6 +324,17 @@ export function PracticeRunner({
         <h1 className="mt-5 font-display text-2xl font-bold leading-snug sm:text-[1.7rem]">
           {current.prompt}
         </h1>
+
+        {current.diagram && (
+          <MathDiagram name={current.diagram} className="mt-5 max-w-[380px] text-mute" />
+        )}
+        {current.table && <DataTableView table={current.table} />}
+
+        {(!current.options || current.options.length === 0) && (
+          <p className="mt-4 text-xs uppercase tracking-[0.12em] text-faint">
+            Written answer · solve it on paper first
+          </p>
+        )}
 
         {current.options && current.options.length > 0 && (
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
@@ -348,8 +395,10 @@ export function PracticeRunner({
 
         {revealed && (
           <div className="mt-5 animate-fade-up rounded-xl border border-mint/30 bg-mint/6 p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-mint">Answer</p>
-            <p className="mt-1 font-display text-xl text-ink">{current.answer || "See solution"}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-mint">
+              Worked solution
+            </p>
+            <p className="mt-1 font-display text-xl text-ink">{current.answer || "See method"}</p>
             <p className="mt-3 text-sm leading-relaxed text-mute">{current.solution}</p>
           </div>
         )}
@@ -361,7 +410,7 @@ export function PracticeRunner({
                 <Check size={16} /> I solved it — next
               </button>
               <button type="button" onClick={reveal} className="btn-ghost flex-1 py-3">
-                <Eye size={16} /> Show solution
+                <Eye size={16} /> Show worked solution
               </button>
             </>
           ) : (
@@ -375,10 +424,10 @@ export function PracticeRunner({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-faint">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={13} /> {data.available} verified questions in this chapter
+          <Sparkles size={13} /> {data.available} hard written-answer questions in this chapter
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <X size={13} /> No timer, no penalty — understanding is the point
+          <Clock size={13} /> Timer is a pace guide, not a penalty
         </span>
       </div>
     </div>

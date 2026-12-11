@@ -8,7 +8,7 @@ export const metadata = { title: "Practice session — Kepler" };
 export default async function PracticeRunPage({
   searchParams,
 }: {
-  searchParams: Promise<{ chapter?: string; count?: string; pyq?: string }>;
+  searchParams: Promise<{ chapter?: string; count?: string }>;
 }) {
   const user = await requireOnboarded();
   const grade = (user.grade === 10 ? 10 : 9) as Grade;
@@ -20,12 +20,5 @@ export default async function PracticeRunPage({
   const count =
     Number.isFinite(requested) && requested > 0 ? Math.min(30, Math.round(requested)) : undefined;
 
-  return (
-    <PracticeRunner
-      chapterId={chapter.id}
-      chapterTitle={chapter.title}
-      count={count}
-      pyqOnly={sp.pyq === "1"}
-    />
-  );
+  return <PracticeRunner chapterId={chapter.id} chapterTitle={chapter.title} count={count} />;
 }

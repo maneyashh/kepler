@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Clock,
   Dumbbell,
   Flame,
   Lightbulb,
@@ -29,6 +30,13 @@ function when(date: Date) {
   if (days === 1) return "yesterday";
   if (days < 7) return `${days}d ago`;
   return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function pace(seconds: number | null) {
+  if (!seconds) return "—";
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return minutes ? `${minutes}m ${rest}s` : `${rest}s`;
 }
 
 export default async function ProgressPage() {
@@ -162,6 +170,69 @@ export default async function ProgressPage() {
         </div>
       </section>
 
+      <section className="panel p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+              <Clock size={17} className="text-accent" /> Pace per chapter
+            </h2>
+            <p className="mt-1 text-sm text-mute">
+              Average time you spent on one written practice question.
+            </p>
+          </div>
+          <span className="chip">
+            {summary.averageSeconds
+              ? `Overall ${pace(summary.averageSeconds)}`
+              : "No timings yet"}
+          </span>
+        </div>
+        {summary.timedQuestions === 0 ? (
+          <p className="mt-4 rounded-xl border border-line/60 bg-deep/30 p-4 text-sm text-mute">
+            Start a practice set. The per-question timer will build an honest pace baseline here.
+          </p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <div className="rounded-xl border border-line/60 bg-deep/30 p-3">
+                <p className="font-display text-xl font-bold text-ink">{summary.timedQuestions}</p>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Timed questions</p>
+              </div>
+              <div className="rounded-xl border border-line/60 bg-deep/30 p-3">
+                <p className="font-display text-xl font-bold text-ink">
+                  {Math.round(summary.practiceSeconds / 60)}m
+                </p>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Total practice time</p>
+              </div>
+              <div className="rounded-xl border border-line/60 bg-deep/30 p-3">
+                <p className="font-display text-xl font-bold text-ink">
+                  {pace(summary.averageSeconds)}
+                </p>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-faint">Average per question</p>
+              </div>
+            </div>
+            <div className="mt-4 space-y-2">
+              {summary.chapterActivity
+                .filter((entry) => entry.averageSeconds !== null)
+                .sort((a, b) => (b.averageSeconds ?? 0) - (a.averageSeconds ?? 0))
+                .map((entry) => (
+                  <div
+                    key={entry.chapterId}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-line/60 bg-deep/30 px-3 py-2"
+                  >
+                    <span className="min-w-0 truncate text-sm text-ink">
+                      {entry.no}. {entry.title}
+                    </span>
+                    <span className="shrink-0 text-xs text-faint">
+                      {entry.timedQuestions} timed ·{" "}
+                      <span className="font-semibold text-ink">{pace(entry.averageSeconds)}</span>
+                    </span>
+                  </div>
+                ))}
+            </div>
+          </>
+        )}
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <section className="panel min-w-0 p-5">
           <div className="flex items-center justify-between">
@@ -190,7 +261,8 @@ export default async function ProgressPage() {
                       </p>
                       <p className="text-[11px] text-faint">
                         ~{entry.weightage} marks · {entry.solved} solved · {entry.revealed} revealed ·{" "}
-                        {quizAccuracy === null ? "no checks yet" : `${quizAccuracy}% checks`}
+                        {quizAccuracy === null ? "no checks yet" : `${quizAccuracy}% checks`} ·{" "}
+                        avg {pace(entry.averageSeconds)}
                       </p>
                     </div>
                     <span className={cn("text-[11px] font-semibold", status.tone)}>

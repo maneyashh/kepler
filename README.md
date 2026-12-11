@@ -3,8 +3,8 @@
 > Every mind has its own orbit.
 
 Kepler is a **student-only CBSE Maths platform for Class 9 and Class 10 (Standard 041)**. It pairs
-chapter notes, mind maps and formula sheets with an auto-marked concept check, chapter practice
-drawn from a verified board-style bank, and full timed sample papers.
+chapter notes, mind maps and formula sheets with an auto-marked concept check, hard written-answer
+chapter practice, and full timed sample papers at board level or above.
 
 The real product lives in [`platform/`](platform/README.md) and runs on port **3100**. The original
 hackathon demo is kept intact at the repository root and runs on port **3000**.
@@ -34,13 +34,17 @@ npm run seed         # demo@kepler.test / kepler-demo-2026
 
 What is inside:
 
-- **26 chapters**, **59 concepts**, **603 verified items** (including 156 curated board-style
-  questions) — every Class 9 and Class 10 Standard chapter.
+- **26 chapters**, **59 concepts**, **733 verified items** — including **130 hard written-answer
+  practice questions** and **50 paper-only questions**. Every Class 9 and Class 10 Standard chapter.
 - Deterministic maths checking with mathjs; no runtime LLM grading and no generated content.
-- Notes → mind map → formula sheet → auto-marked concept check, then chapter practice and timed
-  papers.
-- Full 80-mark sample papers with 15 minutes of reading time, 3 hours of writing, autosave and
-  automatic collection at the deadline.
+- Notes → mind map → formula sheet → auto-marked concept check, then hard chapter practice and
+  timed papers.
+- Practice is board-level only: five written-answer questions per chapter at 3, 4 and 5 marks, with
+  diagrams, data tables, hints, worked solutions and a per-question timer.
+- Full 80-mark sample papers with 20 hard MCQs, 3/4/5-mark written work, 15 minutes of reading time,
+  3 hours of writing, autosave and automatic collection at the deadline.
+- Calm, quote-led Today page with no queues or scores, plus progress analytics that include average
+  solve time per chapter.
 - Dark, calm study cockpit with Pip, a contextual study companion.
 - Real accessibility: dyslexia font, read-aloud, high contrast, reduced motion, larger text and
   low-bandwidth mode.
@@ -83,7 +87,7 @@ Platform (with the server running on 3100):
 ```bash
 cd platform
 npm run typecheck
-npm run smoke        # 78 end-to-end checks
+npm run smoke        # 83 end-to-end checks
 npm run visual       # screenshots + axe + overflow checks
 ```
 
