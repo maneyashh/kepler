@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { getChapter, type Grade } from "@/content";
+import { getPracticeSeen, logEvent } from "@/lib/engine";
 import {
   getChapterPracticeItems,
   recommendedPracticeCount,
@@ -26,7 +27,14 @@ export async function POST(request: Request) {
     const stats = chapterPracticeStats(chapter.id);
     const recommended = Math.min(recommendedPracticeCount(), stats.hard);
     const count = body.count ? Math.min(stats.hard, body.count) : recommended;
-    const items = getChapterPracticeItems(chapter.id, count);
+    const seen = await getPracticeSeen(user.id);
+    const items = getChapterPracticeItems(chapter.id, count, seen);
+    if (items.length) {
+      await logEvent(user.id, "practice_dealt", {
+        chapterId: chapter.id,
+        itemIds: items.map((item) => item.id),
+      }).catch(() => undefined);
+    }
     return NextResponse.json({
       chapter: { id: chapter.id, title: chapter.title, no: chapter.no, blurb: chapter.blurb },
       recommended,

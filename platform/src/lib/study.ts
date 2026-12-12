@@ -129,8 +129,17 @@ export function isHardPracticeItem(item: ContentItem) {
 /**
  * A practice session is every hard written-answer question for the chapter,
  * shuffled. No MCQ, no one-mark filler, no easy warm-up.
+ *
+ * When `seenAt` is supplied, questions the student has not met yet come first,
+ * then the ones they met longest ago. A new set therefore keeps serving fresh
+ * questions until the chapter bank is exhausted; only then does it begin a new
+ * cycle from the oldest questions.
  */
-export function getChapterPracticeItems(chapterId: string, count?: number) {
+export function getChapterPracticeItems(
+  chapterId: string,
+  count?: number,
+  seenAt?: ReadonlyMap<string, number>,
+) {
   const chapter = getChapter(chapterId);
   if (!chapter) return [];
 
@@ -147,6 +156,13 @@ export function getChapterPracticeItems(chapterId: string, count?: number) {
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  if (seenAt) {
+    // The shuffle already gives every tie a random order, so the stable sort
+    // only has to push unseen items ahead of seen ones and order seen items by
+    // how long ago they were last served.
+    pool.sort((a, b) => (seenAt.get(a.item.id) ?? 0) - (seenAt.get(b.item.id) ?? 0));
   }
 
   const limit = count ? Math.min(count, pool.length) : pool.length;

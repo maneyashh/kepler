@@ -23,7 +23,8 @@ export default async function PracticePage() {
         </h1>
         <p className="mt-3 text-mute">
           Every chapter now has 100 hard written-answer questions. Each session deals 10 at random
-          from 3, 4 and 5-mark board work. Solve on paper, then claim it or read the worked solution.
+          from 3, 4 and 5-mark board work, and new sets keep serving questions you have not seen yet.
+          Solve on paper, then claim it or read the worked solution.
         </p>
       </header>
 

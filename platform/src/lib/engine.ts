@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, ready, schema } from "@/lib/db";
 import { newId, clamp } from "@/lib/utils";
 import { conceptsForGrade, type Concept, type ContentItem, type Grade } from "@/content";
@@ -211,6 +211,42 @@ export async function getEvents(userId: string, limit = 500): Promise<ActivityEv
     .where(eq(schema.events.userId, userId))
     .orderBy(desc(schema.events.createdAt))
     .limit(limit);
+}
+
+/**
+ * Every practice question the student has already been served, solved or
+ * revealed, mapped to the most recent timestamp. The selector uses this to
+ * hand out unseen questions first and only recycle the oldest ones once the
+ * chapter bank is exhausted.
+ */
+export async function getPracticeSeen(userId: string): Promise<Map<string, number>> {
+  await ready();
+  const rows = await db
+    .select()
+    .from(schema.events)
+    .where(
+      and(
+        eq(schema.events.userId, userId),
+        inArray(schema.events.type, ["practice_dealt", "practice_solved", "practice_revealed"]),
+      ),
+    )
+    .orderBy(desc(schema.events.createdAt))
+    .limit(3000);
+
+  const seen = new Map<string, number>();
+  for (const row of rows) {
+    const meta = (row.meta ?? {}) as Record<string, unknown>;
+    const at = new Date(row.createdAt).getTime();
+    const ids: string[] = [];
+    if (typeof meta.itemId === "string") ids.push(meta.itemId);
+    if (Array.isArray(meta.itemIds)) {
+      for (const id of meta.itemIds) if (typeof id === "string") ids.push(id);
+    }
+    for (const id of ids) {
+      if (!seen.has(id)) seen.set(id, at);
+    }
+  }
+  return seen;
 }
 
 export function shuffle<T>(arr: T[]): T[] {

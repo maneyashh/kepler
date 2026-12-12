@@ -33,9 +33,10 @@ Practice is deliberately hard-only. Each chapter has **100 original written-answ
 five hand-authored challenge questions plus 95 deterministic drill questions across five problem
 families. They are calibrated to RD Sharma, RS Aggarwal, NCERT, Exemplar, CBSE board papers and hard
 school prelims, carry 3, 4 or 5 marks, and may include an SVG diagram or a data table. A session
-deals 10 questions at random. The items are original and labelled honestly as “Board pattern ·
-original”, “Exemplar-level · original” or “School prelim · original” — nothing is reproduced
-verbatim from a copyrighted book or paper.
+deals 10 questions at random, and successive sets keep serving questions you have not seen yet
+until the chapter bank is exhausted, then restart from the oldest. The items are original and
+labelled honestly as “Board pattern · original”, “Exemplar-level · original” or “School prelim ·
+original” — nothing is reproduced verbatim from a copyrighted book or paper.
 
 ---
 
@@ -47,9 +48,10 @@ verbatim from a copyrighted book or paper.
    still explain the idea, and every response updates mastery.
 4. **Practise.** Pick a chapter and press one **Practice** button. Every chapter holds 100 hard
    written-answer questions at 3, 4 or 5 marks — never warm-up MCQs — and each session deals 10 at
-   random. Questions can carry diagrams or data tables, and a per-question timer resets to 0 on each
-   new question and records your solve time. Solve on paper, then claim the question or reveal the
-   full worked solution.
+   random. New sets keep serving unseen questions until the chapter bank is exhausted, then restart
+   from the oldest. Questions can carry diagrams or data tables, and a per-question timer resets to
+   0 on each new question and records your solve time. Solve on paper, then claim the question or
+   reveal the full worked solution.
 5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint: 20 hard MCQs, a 12-question
    2-mark pool, 6×3, 4×5 and 3×4-mark case-based questions, drawn only from difficulty-4-or-above
    items. Reading time is 15 minutes, writing is 3 hours. Answers autosave, the clock is
@@ -153,7 +155,7 @@ src/
     auth.ts                  scrypt hashing, httpOnly sessions
     content-audit.ts         integrity gate
 scripts/
-  smoke.mjs                  94 end-to-end API checks
+  smoke.mjs                  95 end-to-end API checks
   visual-check.mjs           screenshots, overflow, axe
   seed-demo.mjs              demo account + evidence
 ```

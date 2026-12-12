@@ -175,6 +175,18 @@ let practiceItems = [];
   check("practice recommends a session size", typeof body.recommended === "number" && body.recommended > 0);
   check("practice exposes available count", body.available >= practiceItems.length);
 
+  const secondSet = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-real-numbers", count: 10 }),
+  });
+  const secondItems = (await json(secondSet)).items ?? [];
+  check(
+    "a new set does not repeat the previous set",
+    secondSet.status === 200 &&
+      secondItems.length === 10 &&
+      secondItems.every((item) => !practiceItems.some((previous) => previous.id === item.id)),
+  );
+
   const diagramSet = await request(jar, "/api/practice", {
     method: "POST",
     body: JSON.stringify({ chapterId: "10-app-trig", count: 100 }),
