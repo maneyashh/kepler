@@ -10,7 +10,7 @@ import {
 
 const bodySchema = z.object({
   chapterId: z.string().min(1),
-  count: z.coerce.number().int().min(1).max(30).optional(),
+  count: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 export async function POST(request: Request) {
@@ -24,8 +24,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Chapter not found." }, { status: 404 });
     }
     const stats = chapterPracticeStats(chapter.id);
-    const recommended = Math.min(recommendedPracticeCount(chapter.id), stats.hard);
-    const count = body.count ? Math.min(stats.hard, body.count) : stats.hard;
+    const recommended = Math.min(recommendedPracticeCount(), stats.hard);
+    const count = body.count ? Math.min(stats.hard, body.count) : recommended;
     const items = getChapterPracticeItems(chapter.id, count);
     return NextResponse.json({
       chapter: { id: chapter.id, title: chapter.title, no: chapter.no, blurb: chapter.blurb },

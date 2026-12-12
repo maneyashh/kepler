@@ -4,7 +4,7 @@ import { class10 } from "./class10";
 import { class10Extra } from "./class10-extra";
 import type { Chapter, Concept, ContentItem, Grade } from "./types";
 import { practiceItemsByConcept } from "./practice-bank";
-import { challengeItemsByChapter } from "./challenge-bank";
+import { challengeItemsByChapter, hardDrillByChapter } from "./challenge-bank";
 
 const rawChapters: Chapter[] = [...class9, ...class9Extra, ...class10, ...class10Extra];
 
@@ -19,7 +19,9 @@ export const chapters: Chapter[] = rawChapters.map((ch) => ({
     items: [
       ...c.items,
       ...(practiceItemsByConcept[c.id] ?? []),
-      ...(index === 0 ? (challengeItemsByChapter[ch.id] ?? []) : []),
+      ...(index === 0
+        ? [...(challengeItemsByChapter[ch.id] ?? []), ...(hardDrillByChapter[ch.id] ?? [])]
+        : []),
     ],
   })),
 }));

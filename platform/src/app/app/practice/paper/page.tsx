@@ -19,8 +19,9 @@ export default async function PaperCatalogPage() {
           Sit a full paper. Keep the clock honest.
         </h1>
         <p className="mt-3 text-mute">
-          Each paper follows the CBSE blueprint: 80 marks, five sections, 15 minutes of reading
-          time, then 3 hours of writing. At the end, the paper is collected automatically.
+          Each board-pattern paper follows the CBSE blueprint: 80 marks, five sections, 15 minutes
+          of reading, then 3 hours of writing. The Kepler Master Paper keeps the 80-mark, 3-hour
+          envelope but replaces the blueprint with ten non-routine grand problems.
         </p>
       </header>
 
@@ -30,11 +31,13 @@ export default async function PaperCatalogPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">
-                  {paper.kind === "cbse"
-                    ? "Board pattern · original"
-                    : paper.kind === "exemplar"
-                      ? "Exemplar-level · original"
-                      : "School prelim · original"}
+                  {paper.kind === "master"
+                    ? "Kepler Master · original"
+                    : paper.kind === "cbse"
+                      ? "Board pattern · original"
+                      : paper.kind === "exemplar"
+                        ? "Exemplar-level · original"
+                        : "School prelim · original"}
                 </p>
                 <h2 className="mt-2 font-display text-2xl font-bold">{paper.title}</h2>
                 <p className="mt-1 text-sm text-mute">{paper.subtitle}</p>
@@ -116,8 +119,8 @@ export default async function PaperCatalogPage() {
       </section>
 
       <p className="flex items-center gap-2 text-xs text-faint">
-        <ShieldCheck size={14} /> Section A is auto-marked. Written sections come with a marking
-        scheme so you can check method marks.
+        <ShieldCheck size={14} /> In board-pattern papers, Section A is auto-marked. Written sections
+        and the Master Paper come with a marking scheme so you can check method marks.
       </p>
     </div>
   );

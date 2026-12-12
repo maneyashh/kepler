@@ -156,7 +156,8 @@ let practiceItems = [];
   const body = await json(response);
   practiceItems = body.items ?? [];
   check("practice starts", response.status === 200 && practiceItems.length > 0, JSON.stringify(body).slice(0, 160));
-  check("practice returns the full hard set", practiceItems.length === 5, `items ${practiceItems.length}`);
+  check("practice deals a 10-question session", practiceItems.length === 10, `items ${practiceItems.length}`);
+  check("practice bank has 100 questions per chapter", body.available === 100, `available ${body.available}`);
   check(
     "practice has no duplicate items",
     new Set(practiceItems.map((item) => item.id)).size === practiceItems.length,
@@ -176,7 +177,7 @@ let practiceItems = [];
 
   const diagramSet = await request(jar, "/api/practice", {
     method: "POST",
-    body: JSON.stringify({ chapterId: "10-app-trig" }),
+    body: JSON.stringify({ chapterId: "10-app-trig", count: 100 }),
   });
   const diagramBody = await json(diagramSet);
   check(
@@ -186,7 +187,7 @@ let practiceItems = [];
 
   const tableSet = await request(jar, "/api/practice", {
     method: "POST",
-    body: JSON.stringify({ chapterId: "10-statistics" }),
+    body: JSON.stringify({ chapterId: "10-statistics", count: 100 }),
   });
   const tableBody = await json(tableSet);
   check(
@@ -199,6 +200,10 @@ let practiceItems = [];
   check(
     "practice chapter rows expose one Practice action",
     catalogue.status === 200 && catalogueHtml.includes("Practice") && !catalogueHtml.includes("Board-style only"),
+  );
+  check(
+    "practice page advertises 100 hard questions per chapter",
+    catalogueHtml.includes("100 hard questions") && catalogueHtml.includes("10 per session"),
   );
 
   const crossGrade = await request(jar, "/api/practice", {
@@ -325,6 +330,7 @@ for (const path of [
 
 // 12. Sample paper catalogue and blueprint
 let paperId = null;
+let masterId = null;
 {
   const response = await request(jar, "/api/paper");
   const body = await json(response);
@@ -335,6 +341,16 @@ let paperId = null;
   check("catalogue blueprint totals 80 marks", marks === 80, `marks ${marks}`);
   check("catalogue uses 15 reading minutes", papers[0]?.readingMinutes === 15);
   check("catalogue uses 180 writing minutes", papers[0]?.writingMinutes === 180);
+  const master = papers.find((paper) => paper.kind === "master");
+  masterId = master?.id ?? null;
+  check("catalogue includes the Kepler Master Paper", Boolean(master), `papers ${papers.map((paper) => paper.kind).join(",")}`);
+  check(
+    "master paper is ten 8-mark grand problems",
+    master?.totalMarks === 80 &&
+      master?.sections?.length === 1 &&
+      master.sections[0].count === 10 &&
+      master.sections[0].marksEach === 8,
+  );
   paperId = papers[0]?.id ?? null;
 }
 
@@ -404,6 +420,43 @@ let paperQuestions = [];
   });
   const afterBody = await json(after);
   check("submitted state hides the paper", afterBody.paper === null && afterBody.submitted === true);
+}
+
+// 13b. Kepler Master Paper lifecycle
+{
+  const response = await request(jar, "/api/paper", {
+    method: "POST",
+    body: JSON.stringify({ action: "start", paperId: masterId }),
+  });
+  const body = await json(response);
+  const masterAttemptId = body.attempt?.id ?? null;
+  const items = (body.paper?.sections ?? []).flatMap((section) => section.items ?? []);
+  check(
+    "master paper starts with ten grand problems",
+    response.status === 200 && masterAttemptId && items.length === 10,
+    `items ${items.length}`,
+  );
+  check("master problems are 8 marks each", items.every((item) => item.marks === 8));
+  check(
+    "master problems total 80 marks",
+    items.reduce((sum, item) => sum + (item.marks ?? 0), 0) === 80,
+  );
+  check(
+    "master paper has no multiple choice",
+    items.every((item) => !item.options || item.options.length === 0),
+  );
+  const submit = await request(jar, "/api/paper", {
+    method: "POST",
+    body: JSON.stringify({ action: "submit", attemptId: masterAttemptId, answers: {} }),
+  });
+  const submitBody = await json(submit);
+  check("master paper submits", submit.status === 200 && submitBody.submitted === true);
+  check(
+    "master paper exposes full worked solutions",
+    (submitBody.markingScheme ?? []).length === 10 &&
+      (submitBody.markingScheme ?? []).every((row) => row.solution && row.solution.length > 40),
+  );
+  check("master paper has no objective marks", submitBody.objective?.total === 0);
 }
 
 // 14. Progress reflects real activity

@@ -453,7 +453,7 @@ export default async function ProgressPage() {
           <div>
             <p className="font-display text-lg font-bold">{focusList[0].title}</p>
             <p className="text-sm text-mute">
-              {recommendedPracticeCount(focusList[0].chapterId)} random questions is a useful next
+              {recommendedPracticeCount()} random questions is a useful next
               session.
             </p>
           </div>

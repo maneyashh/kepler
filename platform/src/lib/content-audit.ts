@@ -1,5 +1,6 @@
 import { chapters, concepts, totalItems, type ContentItem } from "@/content";
 import { paperShortByGrade, paperMcqsByGrade } from "@/content/challenge-bank";
+import { masterPaperItems } from "@/content/master-paper";
 import { verifyItem } from "@/lib/math/verify";
 
 export type AuditIssue = {
@@ -157,6 +158,7 @@ export function auditContent() {
     ...paperShortByGrade[10],
     ...paperMcqsByGrade[9],
     ...paperMcqsByGrade[10],
+    ...masterPaperItems,
   ];
   for (const item of paperItems) {
     if (seenItems.has(item.id)) {

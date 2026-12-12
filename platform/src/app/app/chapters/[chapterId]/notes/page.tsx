@@ -40,7 +40,7 @@ export default async function NotesPage({
   const study = chapterStudy(chapter.id);
   const quiz = getChapterQuiz(chapter.id, 6);
   const stats = chapterPracticeStats(chapter.id);
-  const recommended = Math.min(recommendedPracticeCount(chapter.id), stats.total);
+  const recommended = Math.min(recommendedPracticeCount(), stats.total);
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">

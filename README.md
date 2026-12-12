@@ -34,15 +34,18 @@ npm run seed         # demo@kepler.test / kepler-demo-2026
 
 What is inside:
 
-- **26 chapters**, **59 concepts**, **733 verified items** — including **130 hard written-answer
-  practice questions** and **50 paper-only questions**. Every Class 9 and Class 10 Standard chapter.
+- **26 chapters**, **59 concepts**, **3,203 verified items** — including **2,600 hard written-answer
+  practice questions** (100 per chapter) and **64 paper-only questions**. Every Class 9 and Class 10
+  Standard chapter.
 - Deterministic maths checking with mathjs; no runtime LLM grading and no generated content.
 - Notes → mind map → formula sheet → auto-marked concept check, then hard chapter practice and
   timed papers.
-- Practice is board-level only: five written-answer questions per chapter at 3, 4 and 5 marks, with
-  diagrams, data tables, hints, worked solutions and a per-question timer.
-- Full 80-mark sample papers with 20 hard MCQs, 3/4/5-mark written work, 15 minutes of reading time,
-  3 hours of writing, autosave and automatic collection at the deadline.
+- Practice is board-level only: 100 written-answer questions per chapter at 3, 4 and 5 marks, with
+  diagrams, data tables, hints, worked solutions and a per-question timer. Each session deals 10.
+- Full 80-mark sample papers with 20 hard MCQs, difficulty-4-or-above 3/4/5-mark written work, 15
+  minutes of reading time, 3 hours of writing, autosave and automatic collection at the deadline.
+  The **Kepler Master Paper** adds ten 8-mark grand problems far beyond board difficulty, with full
+  worked solutions.
 - Calm, quote-led Today page with no queues or scores, plus progress analytics that include average
   solve time per chapter.
 - Dark, calm study cockpit with Pip, a contextual study companion.
@@ -87,7 +90,7 @@ Platform (with the server running on 3100):
 ```bash
 cd platform
 npm run typecheck
-npm run smoke        # 83 end-to-end checks
+npm run smoke        # 94 end-to-end checks
 npm run visual       # screenshots + axe + overflow checks
 ```
 

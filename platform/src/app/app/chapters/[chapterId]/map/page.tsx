@@ -141,7 +141,7 @@ export default async function MapPage({
         <div>
           <p className="font-display text-lg font-bold">Now test the connections.</p>
           <p className="text-sm text-mute">
-            A short auto-marked check, then {recommendedPracticeCount(chapter.id)} random questions.
+            A short auto-marked check, then {recommendedPracticeCount()} random questions.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -213,6 +213,16 @@ async function axe(page, name) {
     await axe(page, "paper-reading");
   }
 
+  // Kepler Master Paper keeps the timed envelope but swaps in ten grand problems.
+  await page.goto(`${BASE}/app/practice/paper`, { waitUntil: "networkidle" });
+  const masterPaper = page.locator('a[href="/app/practice/paper/10-kepler-master"]');
+  if (await masterPaper.count()) {
+    await masterPaper.first().click();
+    await page.waitForSelector("text=Reading time", { timeout: 20000 });
+    await shot(page, "12b-master-reading", false);
+    await axe(page, "master-reading");
+  }
+
   await page.goto(`${BASE}/app/progress`, { waitUntil: "networkidle" });
   await shot(page, "13-progress");
   await axe(page, "progress");

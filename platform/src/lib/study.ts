@@ -43,10 +43,9 @@ export function chapterWeightage(chapterId: string) {
   return WEIGHTAGE[chapterId] ?? 5;
 }
 
-/** A hard session is deliberately short: five written board-level questions. */
-export function recommendedPracticeCount(chapterId: string) {
-  const weight = chapterWeightage(chapterId);
-  return Math.max(4, Math.min(6, Math.round(weight / 2)));
+/** A hard session is deliberately focused: ten written board-level questions. */
+export function recommendedPracticeCount() {
+  return 10;
 }
 
 export function chapterStudy(chapterId: string): ChapterStudy {

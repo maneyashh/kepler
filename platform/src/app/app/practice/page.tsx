@@ -22,8 +22,8 @@ export default async function PracticePage() {
           Pick a chapter. Every question is board-level.
         </h1>
         <p className="mt-3 text-mute">
-          Written-answer questions only, drawn at random from 3, 4 and 5-mark board work. Solve on
-          paper, then claim it or read the worked solution.
+          Every chapter now has 100 hard written-answer questions. Each session deals 10 at random
+          from 3, 4 and 5-mark board work. Solve on paper, then claim it or read the worked solution.
         </p>
       </header>
 
@@ -63,7 +63,7 @@ export default async function PracticePage() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="font-display text-xl font-bold">Chapters · Class {grade}</h2>
-            <p className="mt-1 text-sm text-mute">Five written questions per chapter, shuffled.</p>
+            <p className="mt-1 text-sm text-mute">100 hard questions per chapter, 10 per session.</p>
           </div>
           <span className="chip">{chapters.length} chapters</span>
         </div>

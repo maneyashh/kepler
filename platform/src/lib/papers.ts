@@ -6,8 +6,9 @@ import {
   type Grade,
 } from "@/content";
 import { paperMcqsByGrade, paperShortByGrade } from "@/content/challenge-bank";
+import { masterPaperItems, MASTER_PAPER_ID } from "@/content/master-paper";
 
-export type PaperKind = "cbse" | "exemplar" | "prelim";
+export type PaperKind = "cbse" | "exemplar" | "prelim" | "master";
 
 export type PaperMeta = {
   id: string;
@@ -102,6 +103,26 @@ export const PAPER_CATALOG: PaperMeta[] = [
     sections: sections(),
   },
   {
+    id: MASTER_PAPER_ID,
+    grade: 10,
+    title: "Kepler Master Paper",
+    subtitle: "Beyond the board · ten grand problems, full worked solutions",
+    kind: "master",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: [
+      "This paper is deliberately harder than the CBSE board standard. It has 10 grand problems of 8 marks each.",
+      "Every problem needs a complete argument, not just an answer. Write the reasoning, state the theorem or identity you use, and finish the calculation.",
+      "Several problems combine two or more chapters. There is no partial-credit shortcut for a guessed final answer.",
+      "Take π = 22/7 where relevant. A calculator is not allowed.",
+      "Full worked solutions and marking notes appear after submission. Attempt every problem before reading them.",
+    ],
+    sections: [
+      { name: "Section A", detail: "Grand problems · non-routine reasoning", marksEach: 8, count: 10 },
+    ],
+  },
+  {
     id: "9-cbse-pattern-1",
     grade: 9,
     title: "CBSE Pattern Paper 1",
@@ -183,7 +204,7 @@ function buildChallengePool(grade: Grade): PoolItem[] {
   return chaptersForGrade(grade).flatMap((chapter) =>
     chapter.concepts.flatMap((concept) =>
       concept.items
-        .filter((item) => item.type === "worked" && (item.marks ?? 0) >= 3)
+        .filter((item) => item.type === "worked" && (item.marks ?? 0) >= 3 && item.difficulty >= 4)
         .map((item) => ({
           item,
           chapterTitle: chapter.title,
@@ -245,6 +266,30 @@ function answerOf(item: ContentItem) {
 export function buildPaper(paperId: string): BuiltPaper | null {
   const meta = getPaperMeta(paperId);
   if (!meta) return null;
+
+  if (paperId === MASTER_PAPER_ID) {
+    const section = meta.sections[0];
+    return {
+      ...meta,
+      sections: [
+        {
+          ...section,
+          items: masterPaperItems.map((item) => ({
+            id: item.id,
+            prompt: item.prompt,
+            options: null,
+            marks: item.marks ?? 8,
+            chapterTitle: "Master problem",
+            answer: answerOf(item),
+            solution: item.solution,
+            diagram: item.diagram ?? null,
+            table: item.table ?? null,
+          })),
+        },
+      ],
+    };
+  }
+
   const random = makeRandom(hashSeed(paperId) + meta.grade * 991);
   const challenge = buildChallengePool(meta.grade);
   const mcqs = paperPool(paperMcqsByGrade[meta.grade], "Mixed drill");
