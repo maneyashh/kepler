@@ -6,6 +6,7 @@ import {
   type Grade,
 } from "@/content";
 import { paperMcqsByGrade, paperShortByGrade } from "@/content/challenge-bank";
+import { paperProblemsByGrade } from "@/content/paper-problems";
 import { masterPaperItems, MASTER_PAPER_ID } from "@/content/master-paper";
 
 export type PaperKind = "cbse" | "exemplar" | "prelim" | "master";
@@ -50,7 +51,8 @@ const WRITING_MINUTES = 180;
 const INSTRUCTIONS = [
   "This paper has 38 questions in five sections. All questions are compulsory.",
   "Section A has 20 one-mark MCQs. Section B has 5 questions of 2 marks, Section C has 6 questions of 3 marks, Section D has 4 questions of 5 marks and Section E has 3 case-based questions of 4 marks.",
-  "Every question is at board level or above. Show full working and draw neat diagrams wherever required.",
+  "Marks are awarded for method and reasoning, not only for the final answer. Show every step of your working.",
+  "Draw neat, labelled diagrams wherever a figure is required. A correct answer without justification may not receive full marks.",
   "Take π = 22/7 unless stated otherwise. Do not use a calculator.",
   "There is no internal choice in this practice paper. Attempt every question.",
 ];
@@ -218,6 +220,14 @@ function paperPool(items: ContentItem[], label: string): PoolItem[] {
   return items.map((item) => ({ item, chapterTitle: label, chapterId: "mixed" }));
 }
 
+function buildPaperProblemPool(grade: Grade): PoolItem[] {
+  return paperProblemsByGrade[grade].map(({ item, chapterTitle, chapterId }) => ({
+    item,
+    chapterTitle,
+    chapterId,
+  }));
+}
+
 function pickBalanced(
   pool: PoolItem[],
   used: Set<string>,
@@ -292,6 +302,7 @@ export function buildPaper(paperId: string): BuiltPaper | null {
 
   const random = makeRandom(hashSeed(paperId) + meta.grade * 991);
   const challenge = buildChallengePool(meta.grade);
+  const problems = buildPaperProblemPool(meta.grade);
   const mcqs = paperPool(paperMcqsByGrade[meta.grade], "Mixed drill");
   const shorts = paperPool(paperShortByGrade[meta.grade], "Mixed drill");
   const used = new Set<string>();
@@ -303,14 +314,24 @@ export function buildPaper(paperId: string): BuiltPaper | null {
     } else if (section.name === "Section B") {
       entries = pickBalanced(shorts, used, section.count, () => true, random);
     } else if (section.name === "Section C") {
-      entries = pickBalanced(challenge, used, section.count, (entry) => entry.item.marks === 3, random);
-    } else if (section.name === "Section D") {
-      entries = pickBalanced(challenge, used, section.count, (entry) => entry.item.marks === 5, random);
-    } else {
-      entries = pickBalanced(challenge, used, section.count, (entry) => entry.item.marks === 4, random);
+      entries = pickBalanced(problems, used, section.count, (entry) => entry.item.marks === 3, random);
       if (entries.length < section.count) {
         entries = entries.concat(
           pickBalanced(challenge, used, section.count - entries.length, (entry) => entry.item.marks === 3, random),
+        );
+      }
+    } else if (section.name === "Section D") {
+      entries = pickBalanced(problems, used, section.count, (entry) => entry.item.marks === 5, random);
+      if (entries.length < section.count) {
+        entries = entries.concat(
+          pickBalanced(challenge, used, section.count - entries.length, (entry) => entry.item.marks === 5, random),
+        );
+      }
+    } else {
+      entries = pickBalanced(problems, used, section.count, (entry) => entry.item.marks === 4, random);
+      if (entries.length < section.count) {
+        entries = entries.concat(
+          pickBalanced(challenge, used, section.count - entries.length, (entry) => entry.item.marks === 4, random),
         );
       }
     }

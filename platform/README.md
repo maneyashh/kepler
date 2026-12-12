@@ -16,9 +16,9 @@ on port **3100**.
 
 | | Chapters | Concepts | Verified items | Hard practice | Paper-only |
 | --- | --- | --- | --- | --- | --- |
-| Class 9 | 12 | 28 | 1,477 | 1,200 | 32 |
-| Class 10 (Standard) | 14 | 31 | 1,726 | 1,400 | 32 |
-| **Total** | **26** | **59** | **3,203** | **2,600** | **64** |
+| Class 9 | 12 | 28 | 1,477 | 1,200 | 68 |
+| Class 10 (Standard) | 14 | 31 | 1,726 | 1,400 | 68 |
+| **Total** | **26** | **59** | **3,203** | **2,600** | **136** |
 
 Every Class 9 and Class 10 Standard chapter is present: number systems, polynomials, coordinate
 geometry, linear equations, Euclid, lines and angles, triangles, quadrilaterals, circles, Heron,
@@ -52,13 +52,14 @@ original” — nothing is reproduced verbatim from a copyrighted book or paper.
    from the oldest. Questions can carry diagrams or data tables, and a per-question timer resets to
    0 on each new question and records your solve time. Solve on paper, then claim the question or
    reveal the full worked solution.
-5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint: 20 hard MCQs, a 12-question
-   2-mark pool, 6×3, 4×5 and 3×4-mark case-based questions, drawn only from difficulty-4-or-above
-   items. Reading time is 15 minutes, writing is 3 hours. Answers autosave, the clock is
-   server-timed, and at the deadline the paper is collected and no longer shown. Diagrams and data
-   tables appear in both the paper and the marking scheme. The **Kepler Master Paper** is a separate
-   80-mark paper of ten 8-mark grand problems, deliberately beyond board difficulty, with full
-   worked solutions and marking notes.
+5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint: 20 hard MCQs drawn from a
+   32-question pool, a 12-question 2-mark pool, and 6×3, 4×5 and 3×4-mark questions drawn from 24
+   hand-authored long-form board problems per grade. Those problems carry sub-parts, internal
+   reasoning, diagrams and data tables. Reading time is 15 minutes, writing is 3 hours. Answers
+   autosave, the clock is server-timed, and at the deadline the paper is collected and no longer
+   shown. Diagrams and data tables appear in both the paper and the marking scheme. The **Kepler
+   Master Paper** is a separate 80-mark paper of ten 8-mark grand problems, deliberately beyond
+   board difficulty, with full worked solutions and marking notes.
 
 Today is deliberately quiet: a rotating motivational quote, one calm study reminder and no links
 out to other sections. Progress uses what you actually did: chapters touched, auto-marked accuracy,
@@ -142,7 +143,8 @@ src/
     hard-drill-10*.ts        95 deterministic hard drill items per Class 10 chapter
     drill-utils.ts           shared hard-drill builders and number helpers
     master-paper.ts          the ten-problem Kepler Master Paper
-    paper-bank.ts            20 hard MCQs and 12 two-mark questions per grade
+    paper-bank.ts            32 hard MCQs and 12 two-mark questions per grade
+    paper-problems.ts        24 long-form 3/4/5-mark board problems per grade
     (concept banks)          lesson items merged into one verified bank
   components/                UI, Pip dock, runners, meters, access panel, maths diagrams
   lib/
@@ -155,7 +157,7 @@ src/
     auth.ts                  scrypt hashing, httpOnly sessions
     content-audit.ts         integrity gate
 scripts/
-  smoke.mjs                  95 end-to-end API checks
+  smoke.mjs                  99 end-to-end API checks
   visual-check.mjs           screenshots, overflow, axe
   seed-demo.mjs              demo account + evidence
 ```
@@ -188,14 +190,15 @@ only auto-marked answers feed accuracy and mastery.
 ### Timed papers
 
 `src/lib/papers.ts` defines the 80-mark blueprint: Section A 20×1, B 5×2, C 6×3, D 4×5 and E 3×4.
-The builder draws Section A from the 20 hard paper-only MCQs, Section B from the 12-question
-two-mark bank, and Sections C–E only from challenge and drill items rated difficulty 4 or above,
-deterministically per paper id and balanced across chapters. The Kepler Master Paper is a separate
-blueprint: ten 8-mark grand problems with full worked solutions. Every paper is original, labelled
-as a Kepler practice paper, and never presented as an official CBSE release. Public payloads and
-marking schemes carry the diagram and table data. Attempts persist `startedAt`, `readingEndsAt`,
-`writingEndsAt`, answers and state server-side. Expired attempts return no paper content to the
-client.
+The builder draws Section A from the 32 hard paper-only MCQs, Section B from the 12-question
+two-mark bank, and Sections C–E from 24 hand-authored long-form board problems per grade. Each
+paper has its own seeded selection, so the written sections differ between the CBSE, Exemplar and
+Prelim sets. Written problems carry sub-parts, worked marking notes, diagrams and data tables. The
+Kepler Master Paper is a separate blueprint: ten 8-mark grand problems with full worked solutions.
+Every paper is original, labelled as a Kepler practice paper, and never presented as an official
+CBSE release. Public payloads and marking schemes carry the diagram and table data. Attempts persist
+`startedAt`, `readingEndsAt`, `writingEndsAt`, answers and state server-side. Expired attempts return
+no paper content to the client.
 
 ---
 
@@ -230,8 +233,9 @@ npm run visual       # server must be running; writes screenshots to temp
 practice bank and its 10-question sessions (including diagrams and data tables), single-action
 chapter rows, timed reveal/claim events, auto-marked concept checks, cross-grade rejection, every
 core page, notes content, the paper catalogue, the full paper lifecycle (reading window, writing
-window, autosave, submit, hidden after submission), the Kepler Master Paper lifecycle, the marking
-scheme and progress pace analytics.
+window, autosave, submit, hidden after submission), long-form paper quality checks (multi-part stems
+and board-problem provenance), the Kepler Master Paper lifecycle, the marking scheme and progress
+pace analytics.
 
 `/api/health` returns the content audit: duplicates, missing hints or solutions, canonical answers
 that do not verify, bad chapter/concept links and unknown prerequisites. A red audit is a failing

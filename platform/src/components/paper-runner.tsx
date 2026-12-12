@@ -487,18 +487,35 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
         </p>
       )}
 
-      <article className="rounded-none border border-line bg-white p-5 text-black sm:p-8">
-        <header className="border-b-2 border-black pb-4 text-center">
-          <p className="text-[10px] tracking-[0.25em]">KEPLER · CBSE-PATTERN PRACTICE PAPER</p>
-          <h1 className="mt-2 font-display text-2xl font-bold">Mathematics</h1>
-          <p className="mt-1 text-sm">
-            Class {paper.grade} · Time: {paper.duration} · Maximum Marks: {paper.totalMarks}
-          </p>
+      <article className="rounded-none border border-line bg-white p-5 font-serif text-black sm:p-8">
+        <header className="border-b-2 border-black pb-4">
+          <div className="flex items-start justify-between text-[11px]">
+            <p className="tracking-[0.12em]">Series: KEPLER/1</p>
+            <p className="tracking-[0.12em]">Code No. 041</p>
+          </div>
+          <div className="mt-3 flex items-end justify-between gap-4 text-[11px]">
+            <div className="space-y-3">
+              <p>Roll No. ______________________________</p>
+              <p>Candidate&apos;s Name ______________________________</p>
+            </div>
+            <p className="border border-black px-2 py-1 text-sm font-bold">
+              SET {["A", "B", "C"][paper.id.length % 3]}
+            </p>
+          </div>
+          <div className="mt-5 text-center">
+            <p className="text-[10px] tracking-[0.25em]">KEPLER · CBSE-PATTERN PRACTICE PAPER</p>
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-wide">MATHEMATICS</h1>
+            <p className="mt-1 text-sm">Class {paper.grade} — Standard (041)</p>
+            <p className="mt-1 text-sm">
+              Time allowed: 3 hours + 15 minutes reading · Maximum Marks: {paper.totalMarks}
+            </p>
+          </div>
         </header>
 
         <div className="mt-4 text-sm">
-          <p className="font-bold">General instructions:</p>
-          <ol className="mt-1 list-decimal space-y-1 pl-5">
+          <p className="text-center font-bold uppercase tracking-[0.12em]">General Instructions</p>
+          <p className="mt-1 text-xs italic">Read the following instructions carefully and follow them strictly.</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
             {paper.instructions.map((instruction) => (
               <li key={instruction}>{instruction}</li>
             ))}
@@ -508,81 +525,91 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
           </p>
         </div>
 
-        {paper.sections.map((section) => (
-          <section key={section.name} className="mt-7">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/30 pb-1">
-              <h2 className="font-display text-lg font-bold">
-                {section.name} — {section.detail}
-              </h2>
-              <span className="text-xs">
-                {section.items.length} × {section.marksEach} marks
-              </span>
-            </div>
-            <ol className="mt-4 space-y-5">
-              {section.items.map((item) => {
-                questionNo += 1;
-                const value = answers[item.id] ?? "";
-                return (
-                  <li key={item.id} className="text-[15px] leading-relaxed">
-                    <div className="flex items-start gap-2">
-                      <span className="w-6 shrink-0 font-bold">{questionNo}.</span>
-                      <div className="min-w-0 flex-1">
-                        <p>
-                          {item.prompt} <span className="font-bold">({item.marks})</span>
-                        </p>
-                        {item.diagram && (
-                          <MathDiagram
-                            name={item.diagram}
-                            className="mt-2 max-w-[320px] text-black"
-                          />
-                        )}
-                        {item.table && <DataTableView table={item.table} variant="paper" />}
-                        {section.name === "Section A" && item.options ? (
-                          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                            {item.options.map((option, optionIndex) => (
-                              <label
-                                key={`${item.id}-${optionIndex}`}
-                                className={cn(
-                                  "flex cursor-pointer items-start gap-2 rounded border px-2 py-1.5 text-sm",
-                                  value === option
-                                    ? "border-black bg-black/10"
-                                    : "border-black/25 hover:bg-black/5",
-                                )}
-                              >
-                                <input
-                                  type="radio"
-                                  name={item.id}
-                                  value={option}
-                                  checked={value === option}
-                                  disabled={reading}
-                                  onChange={() => updateAnswer(item.id, option)}
-                                  className="mt-0.5"
-                                />
-                                <span>
-                                  {String.fromCharCode(65 + optionIndex)}. {option}
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                        ) : (
-                          <textarea
-                            value={value}
-                            disabled={reading}
-                            onChange={(event) => updateAnswer(item.id, event.target.value)}
-                            rows={3}
-                            placeholder={reading ? "Writing opens after reading time." : "Write your working and answer here."}
-                            className="mt-2 w-full rounded border border-black/30 bg-white px-3 py-2 text-sm text-black placeholder:text-black/40 focus:border-black focus:outline-none"
-                          />
-                        )}
-                        <p className="mt-1 text-[11px] text-black/55">{item.chapterTitle}</p>
+        {paper.sections.map((section, sectionIndex) => {
+          const startNo =
+            paper.sections
+              .slice(0, sectionIndex)
+              .reduce((sum, candidate) => sum + candidate.items.length, 0) + 1;
+          const endNo = startNo + section.items.length - 1;
+          return (
+            <section key={section.name} className="mt-8">
+              <div className="border-y-2 border-black py-1 text-center">
+                <h2 className="text-sm font-bold uppercase tracking-[0.18em]">
+                  {section.name}
+                </h2>
+                <p className="text-xs italic">
+                  {section.detail} · Questions {startNo} to {endNo} · {section.marksEach} mark
+                  {section.marksEach === 1 ? "" : "s"} each
+                </p>
+              </div>
+              <ol className="mt-4 space-y-6">
+                {section.items.map((item) => {
+                  questionNo += 1;
+                  const value = answers[item.id] ?? "";
+                  return (
+                    <li key={item.id} className="text-[15px] leading-relaxed">
+                      <div className="flex items-start gap-2">
+                        <span className="w-7 shrink-0 font-bold">{questionNo}.</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="whitespace-pre-line font-medium">
+                            {item.prompt}
+                          </p>
+                          {item.diagram && (
+                            <MathDiagram
+                              name={item.diagram}
+                              className="mt-2 max-w-[320px] text-black"
+                            />
+                          )}
+                          {item.table && <DataTableView table={item.table} variant="paper" />}
+                          {section.name === "Section A" && item.options ? (
+                            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                              {item.options.map((option, optionIndex) => (
+                                <label
+                                  key={`${item.id}-${optionIndex}`}
+                                  className={cn(
+                                    "flex cursor-pointer items-start gap-2 rounded border px-2 py-1.5 text-sm",
+                                    value === option
+                                      ? "border-black bg-black/10"
+                                      : "border-black/25 hover:bg-black/5",
+                                  )}
+                                >
+                                  <input
+                                    type="radio"
+                                    name={item.id}
+                                    value={option}
+                                    checked={value === option}
+                                    disabled={reading}
+                                    onChange={() => updateAnswer(item.id, option)}
+                                    className="mt-0.5"
+                                  />
+                                  <span>
+                                    ({String.fromCharCode(97 + optionIndex)}) {option}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          ) : (
+                            <textarea
+                              value={value}
+                              disabled={reading}
+                              onChange={(event) => updateAnswer(item.id, event.target.value)}
+                              rows={Math.min(12, Math.max(4, item.marks * 2))}
+                              placeholder={reading ? "Writing opens after reading time." : "Write your working and answer here."}
+                              className="mt-2 w-full rounded border border-black/30 bg-white px-3 py-2 font-sans text-sm text-black placeholder:text-black/40 focus:border-black focus:outline-none"
+                            />
+                          )}
+                        </div>
+                        <span className="w-8 shrink-0 text-right font-bold tabular-nums">
+                          {item.marks}
+                        </span>
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ))}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
 
         <p className="mt-8 text-center text-sm font-bold">— End of paper —</p>
       </article>

@@ -35,18 +35,18 @@ npm run seed         # demo@kepler.test / kepler-demo-2026
 What is inside:
 
 - **26 chapters**, **59 concepts**, **3,203 verified items** — including **2,600 hard written-answer
-  practice questions** (100 per chapter) and **64 paper-only questions**. Every Class 9 and Class 10
-  Standard chapter.
+  practice questions** (100 per chapter) and **136 paper-only questions**, including 48 long-form
+  board problems. Every Class 9 and Class 10 Standard chapter.
 - Deterministic maths checking with mathjs; no runtime LLM grading and no generated content.
 - Notes → mind map → formula sheet → auto-marked concept check, then hard chapter practice and
   timed papers.
 - Practice is board-level only: 100 written-answer questions per chapter at 3, 4 and 5 marks, with
   diagrams, data tables, hints, worked solutions and a per-question timer. Each session deals 10,
   and new sets keep serving unseen questions until the chapter bank cycles.
-- Full 80-mark sample papers with 20 hard MCQs, difficulty-4-or-above 3/4/5-mark written work, 15
-  minutes of reading time, 3 hours of writing, autosave and automatic collection at the deadline.
-  The **Kepler Master Paper** adds ten 8-mark grand problems far beyond board difficulty, with full
-  worked solutions.
+- Full 80-mark sample papers with 20 hard MCQs drawn from a 32-question pool, long-form 3/4/5-mark
+  board problems with sub-parts and case studies, 15 minutes of reading time, 3 hours of writing,
+  autosave and automatic collection at the deadline. The **Kepler Master Paper** adds ten 8-mark
+  grand problems far beyond board difficulty, with full worked solutions.
 - Calm, quote-led Today page with no queues or scores, plus progress analytics that include average
   solve time per chapter.
 - Dark, calm study cockpit with Pip, a contextual study companion.
@@ -91,7 +91,7 @@ Platform (with the server running on 3100):
 ```bash
 cd platform
 npm run typecheck
-npm run smoke        # 95 end-to-end checks
+npm run smoke        # 99 end-to-end checks
 npm run visual       # screenshots + axe + overflow checks
 ```
 

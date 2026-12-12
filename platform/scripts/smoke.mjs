@@ -381,6 +381,22 @@ let paperQuestions = [];
   check("paper attempt starts", response.status === 200 && typeof attemptId === "string", JSON.stringify(body).slice(0, 160));
   check("paper has 38 questions", paperQuestions.length === 38, `questions ${paperQuestions.length}`);
   check("paper totals 80 marks", marks === 80, `marks ${marks}`);
+  const written = paperQuestions.filter((item) => (item.marks ?? 0) >= 3);
+  check("paper has 13 written questions", written.length === 13, `written ${written.length}`);
+  check(
+    "long answers are multi-part board problems",
+    written.filter((item) => item.prompt.includes("(i)")).length >= 11,
+    `with parts ${written.filter((item) => item.prompt.includes("(i)")).length}`,
+  );
+  check(
+    "long-answer stems are substantial",
+    written.every((item) => item.prompt.length >= 90),
+    `shortest ${Math.min(...written.map((item) => item.prompt.length))}`,
+  );
+  check(
+    "sections C to E draw from the board-problem bank",
+    written.every((item) => item.id.includes("-board-")),
+  );
   const readingMs = new Date(body.attempt.readingEndsAt) - new Date(body.attempt.startedAt);
   const writingMs = new Date(body.attempt.writingEndsAt) - new Date(body.attempt.readingEndsAt);
   check("reading window is 15 minutes", readingMs === 15 * 60_000, `ms ${readingMs}`);
