@@ -1,4 +1,4 @@
-import { chapters, concepts, totalItems, type ContentItem } from "@/content";
+import { chapters, chapterSubject, concepts, totalItems, type ContentItem } from "@/content";
 import { paperShortByGrade, paperMcqsByGrade } from "@/content/challenge-bank";
 import { paperProblemsByGrade } from "@/content/paper-problems";
 import { masterPaperItems } from "@/content/master-paper";
@@ -35,6 +35,7 @@ export function auditContent() {
   const seenConcepts = new Set<string>();
 
   for (const chapter of chapters) {
+    const subject = chapterSubject(chapter);
     if (chapter.concepts.length === 0) {
       issues.push({
         itemId: "-",
@@ -141,13 +142,37 @@ export function auditContent() {
         }
 
         const canonical = canonicalAnswer(item);
-        const result = verifyItem(item, canonical);
-        if (!result.correct) {
-          issues.push({
-            itemId: item.id,
-            conceptId: concept.id,
-            problem: `Canonical answer "${canonical}" does not verify.`,
-          });
+        if (subject === "maths") {
+          const result = verifyItem(item, canonical);
+          if (!result.correct) {
+            issues.push({
+              itemId: item.id,
+              conceptId: concept.id,
+              problem: `Canonical answer "${canonical}" does not verify.`,
+            });
+          }
+        } else {
+          // Science written questions are self-marked against the printed
+          // solution, so they are not run through the numeric answer checker.
+          // MCQs, however, must have exactly one correct option.
+          const display = item.answer.display ?? item.answer.value ?? "";
+          if (!canonical.trim() && !display.trim()) {
+            issues.push({
+              itemId: item.id,
+              conceptId: concept.id,
+              problem: "Science item has no answer.",
+            });
+          }
+          if (item.type === "mcq" && item.options) {
+            const hits = item.options.filter((option) => option === display).length;
+            if (hits !== 1) {
+              issues.push({
+                itemId: item.id,
+                conceptId: concept.id,
+                problem: `Correct option "${display}" appears ${hits} times.`,
+              });
+            }
+          }
         }
       }
     }

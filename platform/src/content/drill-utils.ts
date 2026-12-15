@@ -38,6 +38,16 @@ export const PYTHAGOREAN_TRIPLES: [number, number, number][] = [
   [27, 36, 45],
   [30, 40, 50],
   [33, 44, 55],
+  [11, 60, 61],
+  [14, 48, 50],
+  [20, 48, 52],
+  [28, 45, 53],
+  [33, 56, 65],
+  [36, 77, 85],
+  [39, 80, 89],
+  [48, 55, 73],
+  [65, 72, 97],
+  [20, 99, 101],
 ];
 
 export function gcd(a: number, b: number): number {
@@ -125,13 +135,18 @@ export function polynomial(coeffs: number[]): string {
 
 
 /**
- * Every chapter gets exactly 95 generated hard-drill questions, which sit
- * beside the five hand-authored challenge questions to make a 100-question
- * practice bank. Questions are original, calibrated to the difficulty of
- * CBSE board / Exemplar / RD Sharma / RS Aggarwal work.
+ * Every maths chapter gets a generated hard-drill bank, which sits beside the
+ * five hand-authored challenge questions. The default is 95, making a
+ * 100-question practice bank; high-weightage chapters ask for 145 so the
+ * chapter total reaches 150. Questions are original, calibrated to the
+ * difficulty of CBSE board / Exemplar / RD Sharma / RS Aggarwal work.
  */
-export function buildChapterDrill(chapterId: string, make: DrillMaker): ContentItem[] {
-  return Array.from({ length: 95 }, (_, index) => {
+export function buildChapterDrill(
+  chapterId: string,
+  make: DrillMaker,
+  count = 95,
+): ContentItem[] {
+  return Array.from({ length: count }, (_, index) => {
     const sub = index % 5;
     const meta =
       sub === 0

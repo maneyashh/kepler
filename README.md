@@ -2,9 +2,10 @@
 
 > Every mind has its own orbit.
 
-Kepler is a **student-only CBSE Maths platform for Class 9 and Class 10 (Standard 041)**. It pairs
-chapter notes, mind maps and formula sheets with an auto-marked concept check, hard written-answer
-chapter practice, and full timed sample papers at board level or above.
+Kepler is a **student-only CBSE Maths and Science platform for Class 9 and Class 10** (Maths
+Standard 041, Science 086). It pairs chapter notes, mind maps, formula sheets and labelled Science
+diagrams with auto-marked concept checks, hard chapter practice, and full timed sample papers at
+board level or above.
 
 The real product lives in [`platform/`](platform/README.md) and runs on port **3100**. The original
 hackathon demo is kept intact at the repository root and runs on port **3000**.
@@ -34,21 +35,26 @@ npm run seed         # demo@kepler.test / kepler-demo-2026
 
 What is inside:
 
-- **26 chapters**, **59 concepts**, **3,203 verified items** — including **2,600 hard written-answer
-  practice questions** (100 per chapter) and **136 paper-only questions**, including 48 long-form
-  board problems. Every Class 9 and Class 10 Standard chapter.
+- **51 chapters** — 26 Maths and 25 Science — **134 concepts** and **5,273 verified items**. Every
+  Class 9 and Class 10 Maths chapter plus every Class 9 and Class 10 Science chapter.
+- **4,295 original practice questions**: 3,000 Maths written-answer questions and 1,295 Science
+  questions split by subject policy. Biology is MCQ-only, Chemistry mixes MCQs and written work,
+  and Physics is quantitative numericals. Eight high-weightage Maths chapters carry 150 questions;
+  the remaining Maths chapters carry 100.
+- Science notes include last-minute short notes, **38 labelled diagrams** students must be able to
+  draw, formula/relation sheets and auto-marked concept checks.
 - Deterministic maths checking with mathjs; no runtime LLM grading and no generated content.
-- Notes → mind map → formula sheet → auto-marked concept check, then hard chapter practice and
-  timed papers.
-- Practice is board-level only: 100 written-answer questions per chapter at 3, 4 and 5 marks, with
-  diagrams, data tables, hints, worked solutions and a per-question timer. Each session deals 10,
-  and new sets keep serving unseen questions until the chapter bank cycles.
-- Full 80-mark sample papers with 20 hard MCQs drawn from a 32-question pool, long-form 3/4/5-mark
-  board problems with sub-parts and case studies, 15 minutes of reading time, 3 hours of writing,
-  autosave and automatic collection at the deadline. The **Kepler Master Paper** adds ten 8-mark
-  grand problems far beyond board difficulty, with full worked solutions.
-- Calm, quote-led Today page with no queues or scores, plus progress analytics that include average
-  solve time per chapter.
+- Notes → mind map → formula sheet → auto-marked concept check, then chapter practice and timed
+  papers. Science chapters use the same loop with subject-specific study material.
+- Practice is board-level only, with diagrams, data tables, hints, worked solutions and a
+  per-question timer. Each session deals 10, and new sets keep serving unseen questions until the
+  chapter bank cycles.
+- Full 80-mark sample papers: Maths papers have 38 questions, Science papers have 39, both with 15
+  minutes of reading time, 3 hours of writing, autosave and automatic collection at the deadline.
+  The **Kepler Master Paper** adds ten 8-mark grand problems far beyond board difficulty, with full
+  worked solutions.
+- A quote-led Today page that still gives students real next actions: notes, a practice set, a
+  formula revision, a concept check, a paper and a diagram of the day.
 - Dark, calm study cockpit with Pip, a contextual study companion.
 - Real accessibility: dyslexia font, read-aloud, high contrast, reduced motion, larger text and
   low-bandwidth mode.
@@ -91,7 +97,7 @@ Platform (with the server running on 3100):
 ```bash
 cd platform
 npm run typecheck
-npm run smoke        # 99 end-to-end checks
+npm run smoke        # 121 end-to-end checks
 npm run visual       # screenshots + axe + overflow checks
 ```
 

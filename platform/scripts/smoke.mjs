@@ -68,7 +68,7 @@ console.log(`\nKepler smoke test → ${BASE}\n`);
   check("health endpoint responds", response.status === 200, `status ${response.status}`);
   check("content audit passes", body.audit?.ok === true, JSON.stringify(body.audit?.issues?.slice(0, 3)));
   check("content has 600+ items", (body.audit?.items ?? 0) >= 600, `items ${body.audit?.items}`);
-  check("content covers 26 chapters", (body.audit?.chapters ?? 0) >= 26, `chapters ${body.audit?.chapters}`);
+  check("content covers maths and science chapters", (body.audit?.chapters ?? 0) >= 51, `chapters ${body.audit?.chapters}`);
 }
 
 // 2. Landing copy matches the product
@@ -142,7 +142,7 @@ console.log(`\nKepler smoke test → ${BASE}\n`);
   const html = await response.text();
   check("today page renders", response.status === 200, `status ${response.status}`);
   check("today greets the student", html.includes("Smoke"));
-  check("today is quote-led and calm", html.includes("One calm thing") && html.includes("No links"));
+  check("today is quote-led and calm", html.includes("One calm thing") && html.includes("<blockquote"));
   check("today has no review language", !/due review|review queue|spaced repetition/i.test(html));
 }
 
@@ -157,7 +157,8 @@ let practiceItems = [];
   practiceItems = body.items ?? [];
   check("practice starts", response.status === 200 && practiceItems.length > 0, JSON.stringify(body).slice(0, 160));
   check("practice deals a 10-question session", practiceItems.length === 10, `items ${practiceItems.length}`);
-  check("practice bank has 100 questions per chapter", body.available === 100, `available ${body.available}`);
+  check("high-weightage practice bank has 150 questions", body.available === 150, `available ${body.available}`);
+  check("practice response carries the subject", body.subject === "maths", `subject ${body.subject}`);
   check(
     "practice has no duplicate items",
     new Set(practiceItems.map((item) => item.id)).size === practiceItems.length,
@@ -214,8 +215,9 @@ let practiceItems = [];
     catalogue.status === 200 && catalogueHtml.includes("Practice") && !catalogueHtml.includes("Board-style only"),
   );
   check(
-    "practice page advertises 100 hard questions per chapter",
-    catalogueHtml.includes("100 hard questions") && catalogueHtml.includes("10 per session"),
+    "practice page advertises 150-question banks",
+    catalogueHtml.includes("150 hard written-answer questions") &&
+      catalogueHtml.includes("Ten questions per session"),
   );
 
   const crossGrade = await request(jar, "/api/practice", {
@@ -223,6 +225,65 @@ let practiceItems = [];
     body: JSON.stringify({ chapterId: "9-number-systems", count: 5 }),
   });
   check("cross-grade practice rejected", crossGrade.status === 404, `status ${crossGrade.status}`);
+
+  const biology = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-heredity", count: 10 }),
+  });
+  const biologyBody = await json(biology);
+  const biologyItems = biologyBody.items ?? [];
+  check(
+    "biology practice is MCQ only",
+    biology.status === 200 &&
+      biologyItems.length === 10 &&
+      biologyItems.every((item) => item.type === "mcq" && (item.options?.length ?? 0) >= 3),
+    `types ${[...new Set(biologyItems.map((item) => item.type))].join(",")}`,
+  );
+  check("biology practice reports its subject", biologyBody.subject === "biology", `subject ${biologyBody.subject}`);
+  check(
+    "biology practice has auto-checkable answers",
+    biologyItems.every(
+      (item) =>
+        typeof item.answerIndex === "number" &&
+        item.options?.[item.answerIndex] === item.answer,
+    ),
+  );
+
+  const physics = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-light", count: 10 }),
+  });
+  const physicsBody = await json(physics);
+  check(
+    "physics practice is quantitative written work",
+    physics.status === 200 &&
+      (physicsBody.items ?? []).length === 10 &&
+      physicsBody.items.every((item) => item.type !== "mcq" && item.subject === "physics"),
+    `types ${[...new Set((physicsBody.items ?? []).map((item) => item.type))].join(",")}`,
+  );
+
+  const chemistry = await request(jar, "/api/practice", {
+    method: "POST",
+    body: JSON.stringify({ chapterId: "10-acids-bases", count: 10 }),
+  });
+  const chemistryBody = await json(chemistry);
+  const chemistryItems = chemistryBody.items ?? [];
+  check(
+    "chemistry practice mixes objective and written questions",
+    chemistry.status === 200 &&
+      chemistryItems.length === 10 &&
+      chemistryItems.some((item) => item.type === "mcq") &&
+      chemistryItems.some((item) => item.type !== "mcq"),
+    `types ${[...new Set(chemistryItems.map((item) => item.type))].join(",")}`,
+  );
+
+  const scienceNotes = await request(jar, "/app/chapters/10-heredity/notes");
+  const scienceNotesHtml = await scienceNotes.text();
+  check("science notes render", scienceNotes.status === 200, `status ${scienceNotes.status}`);
+  check(
+    "science notes include short notes and a labelled diagram",
+    scienceNotesHtml.includes("Short notes") && scienceNotesHtml.includes("<svg"),
+  );
 }
 
 // 8. Study events, including dedupe
@@ -363,7 +424,16 @@ let masterId = null;
       master.sections[0].count === 10 &&
       master.sections[0].marksEach === 8,
   );
-  paperId = papers[0]?.id ?? null;
+  const science = papers.find((paper) => paper.subject === "science" && paper.kind === "cbse");
+  check("catalogue includes a Science board paper", Boolean(science));
+  check(
+    "science paper uses the 39-question board blueprint",
+    science?.sections?.reduce((sum, section) => sum + section.count, 0) === 39 &&
+      science?.sections?.reduce((sum, section) => sum + section.count * section.marksEach, 0) === 80,
+    `sections ${science?.sections?.map((section) => `${section.count}x${section.marksEach}`).join("+")}`,
+  );
+  const mathsPaper = papers.find((paper) => paper.subject === "maths" && paper.kind === "cbse");
+  paperId = mathsPaper?.id ?? papers[0]?.id ?? null;
 }
 
 // 13. Timed paper lifecycle
@@ -379,6 +449,11 @@ let paperQuestions = [];
   paperQuestions = (body.paper?.sections ?? []).flatMap((section) => section.items ?? []);
   const marks = paperQuestions.reduce((sum, item) => sum + (item.marks ?? 0), 0);
   check("paper attempt starts", response.status === 200 && typeof attemptId === "string", JSON.stringify(body).slice(0, 160));
+  check(
+    "maths paper cover uses the maths subject code",
+    body.paper?.subject === "maths",
+    `subject ${body.paper?.subject}`,
+  );
   check("paper has 38 questions", paperQuestions.length === 38, `questions ${paperQuestions.length}`);
   check("paper totals 80 marks", marks === 80, `marks ${marks}`);
   const written = paperQuestions.filter((item) => (item.marks ?? 0) >= 3);
@@ -485,6 +560,65 @@ let paperQuestions = [];
       (submitBody.markingScheme ?? []).every((row) => row.solution && row.solution.length > 40),
   );
   check("master paper has no objective marks", submitBody.objective?.total === 0);
+}
+
+// 13c. Science paper lifecycle
+{
+  const response = await request(jar, "/api/paper", {
+    method: "POST",
+    body: JSON.stringify({ action: "start", paperId: "10-science-1" }),
+  });
+  const body = await json(response);
+  const scienceAttemptId = body.attempt?.id ?? null;
+  const sections = body.paper?.sections ?? [];
+  const items = sections.flatMap((section) => section.items ?? []);
+  const objective = sections.find((section) => section.name === "Section A");
+  check(
+    "science paper starts with 39 questions",
+    response.status === 200 && scienceAttemptId && items.length === 39,
+    `items ${items.length}`,
+  );
+  check(
+    "science paper cover uses the science subject code",
+    body.paper?.subject === "science",
+    `subject ${body.paper?.subject}`,
+  );
+  check(
+    "science paper totals 80 marks",
+    items.reduce((sum, item) => sum + (item.marks ?? 0), 0) === 80,
+  );
+  check(
+    "science Section A is twenty four-option MCQs",
+    objective?.items.length === 20 &&
+      objective.items.every((item) => item.options?.length === 4),
+  );
+  check(
+    "science written sections are not multiple choice",
+    sections
+      .filter((section) => section.name !== "Section A")
+      .every((section) => section.items.every((item) => !item.options || item.options.length === 0)),
+  );
+  check(
+    "science paper carries diagrams students must read",
+    items.some((item) => Boolean(item.scienceDiagram)),
+  );
+  check(
+    "science paper spans physics, chemistry and biology",
+    new Set(items.map((item) => item.chapterTitle)).size >= 8,
+    `chapters ${new Set(items.map((item) => item.chapterTitle)).size}`,
+  );
+  const submit = await request(jar, "/api/paper", {
+    method: "POST",
+    body: JSON.stringify({ action: "submit", attemptId: scienceAttemptId, answers: {} }),
+  });
+  const submitBody = await json(submit);
+  check("science paper submits", submit.status === 200 && submitBody.submitted === true);
+  check("science objective section is marked out of 20", submitBody.objective?.total === 20);
+  check("science marking scheme covers 39 questions", (submitBody.markingScheme ?? []).length === 39);
+  check(
+    "science marking scheme includes solutions",
+    (submitBody.markingScheme ?? []).every((row) => row.solution && row.solution.length > 20),
+  );
 }
 
 // 14. Progress reflects real activity

@@ -13,7 +13,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { requireOnboarded } from "@/lib/auth";
-import { getChapter, type Grade } from "@/content";
+import { chapterSubject, getChapter, SUBJECT_LABELS, type Grade } from "@/content";
 import {
   chapterPracticeStats,
   chapterStudy,
@@ -23,6 +23,7 @@ import {
 } from "@/lib/study";
 import { ConceptQuiz } from "@/components/concept-quiz";
 import { StudyTracker } from "@/components/study-tracker";
+import { ScienceFigure } from "@/components/science-figure";
 
 export const metadata = { title: "Chapter notes — Kepler" };
 
@@ -41,6 +42,8 @@ export default async function NotesPage({
   const quiz = getChapterQuiz(chapter.id, 6);
   const stats = chapterPracticeStats(chapter.id);
   const recommended = Math.min(recommendedPracticeCount(), stats.total);
+  const subject = chapterSubject(chapter);
+  const subjectLabel = SUBJECT_LABELS[subject];
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -49,7 +52,9 @@ export default async function NotesPage({
       <header className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="eyebrow">Notes · Chapter {chapter.no}</p>
+            <p className="eyebrow">
+              {subjectLabel} notes · Chapter {chapter.no}
+            </p>
             <h1 className="mt-1 font-display text-4xl font-bold tracking-tight">
               {chapter.title}
             </h1>
@@ -92,6 +97,63 @@ export default async function NotesPage({
         </div>
       </section>
 
+      {(study.shortNotes?.length ?? 0) > 0 && (
+        <section className="panel p-6 sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+                <Sparkles size={19} className="text-violet" /> Last-minute revision
+              </h2>
+              <p className="mt-1 text-sm text-mute">
+                The whole chapter compressed into the lines worth reading the night before.
+              </p>
+            </div>
+            <span className="chip">Short notes</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {study.shortNotes!.map((note) => (
+              <div key={note.heading} className="rounded-xl border border-line/70 bg-deep/40 p-4">
+                <h3 className="font-display text-sm font-bold text-ink">{note.heading}</h3>
+                <ul className="mt-2 space-y-2">
+                  {note.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2 text-xs leading-relaxed text-mute">
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-violet" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(study.diagrams?.length ?? 0) > 0 && (
+        <section>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
+                <Target size={20} className="text-rose" /> Diagrams you must be able to draw
+              </h2>
+              <p className="mt-1 text-sm text-mute">
+                Trace each one once with the labels covered, then check what you missed.
+              </p>
+            </div>
+            <span className="chip">{study.diagrams!.length} labelled figures</span>
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {study.diagrams!.map((diagram) => (
+              <ScienceFigure
+                key={diagram.name}
+                name={diagram.name}
+                caption={diagram.caption}
+                note={diagram.note}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {study.keyIdeas.length > 0 && (
         <section className="panel p-6 sm:p-8">
           <h2 className="flex items-center gap-2 font-display text-xl font-bold">
@@ -114,10 +176,10 @@ export default async function NotesPage({
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
-              <Sigma size={20} className="text-sun" /> Formula sheet
+              <Sigma size={20} className="text-sun" /> {subject === "maths" ? "Formula sheet" : "Formulas and key relations"}
             </h2>
             <p className="mt-1 text-sm text-mute">
-              Keep this open while you practise. Each formula has a note on when it applies.
+              Keep this open while you practise. Each line has a note on when it applies.
             </p>
           </div>
           <Link href={`/app/practice/run?chapter=${chapter.id}`} className="btn-ghost text-sm">
@@ -237,7 +299,7 @@ export default async function NotesPage({
             <ListChecks size={20} className="text-mint" /> Concept check
           </h2>
           <p className="mt-1 text-sm text-mute">
-            {quiz.length} quick MCQs. Marked by the maths engine, not self-reported.
+            {quiz.length} quick MCQs. Marked automatically, not self-reported.
           </p>
         </div>
         <ConceptQuiz

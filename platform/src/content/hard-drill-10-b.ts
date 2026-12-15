@@ -15,13 +15,14 @@ function triangles10(index: number): ContentItem[] {
         const ad = 2 + (v % 4);
         const db = 3 + (v % 5);
         const ratio = 1 + (v % 5);
+        const scale = v >= 20 ? 2 : 1;
         const ae = ad * ratio;
         const ec = db * ratio;
         return {
-          prompt: `In triangle ABC, DE is parallel to BC. If AD = ${ad} cm, DB = ${db} cm and AE = ${ae} cm, find EC.`,
-          answer: `${ec} cm`,
+          prompt: `In triangle ABC, DE is parallel to BC. If AD = ${ad * scale} cm, DB = ${db * scale} cm and AE = ${ae * scale} cm, find EC.`,
+          answer: `${ec * scale} cm`,
           hints: ["Use the Basic Proportionality Theorem.", "AD/DB = AE/EC."],
-          solution: `By the Basic Proportionality Theorem, AD/DB = AE/EC. So ${ad}/${db} = ${ae}/EC, giving EC = ${ec} cm.`,
+          solution: `By the Basic Proportionality Theorem, AD/DB = AE/EC. So ${ad * scale}/${db * scale} = ${ae * scale}/EC, giving EC = ${ec * scale} cm.`,
           label: "4-mark · Basic Proportionality Theorem",
         };
       }
@@ -50,13 +51,14 @@ function triangles10(index: number): ContentItem[] {
         const ab = 2 + (v % 4);
         const bc = 3 + (v % 5);
         const ratio = 1 + (v % 4);
+        const scale = v >= 20 ? 2 : 1;
         const pq = ab * ratio;
         const qr = bc * ratio;
         return {
-          prompt: `ΔABC ~ ΔPQR. If AB = ${ab} cm, BC = ${bc} cm and PQ = ${pq} cm, find QR and the ratio of the areas of the two triangles.`,
-          answer: `QR = ${qr} cm, ar(ΔABC) : ar(ΔPQR) = 1 : ${ratio * ratio}`,
+          prompt: `ΔABC ~ ΔPQR. If AB = ${ab * scale} cm, BC = ${bc * scale} cm and PQ = ${pq * scale} cm, find QR and the ratio of the areas of the two triangles.`,
+          answer: `QR = ${qr * scale} cm, ar(ΔABC) : ar(ΔPQR) = 1 : ${ratio * ratio}`,
           hints: ["Corresponding sides of similar triangles are proportional.", "The area ratio is the square of the side ratio."],
-          solution: `BC/QR = AB/PQ gives ${bc}/QR = ${ab}/${pq}, so QR = ${qr} cm. The side ratio is 1:${ratio}, so ar(ΔABC):ar(ΔPQR) = 1:${ratio * ratio}.`,
+          solution: `BC/QR = AB/PQ gives ${bc * scale}/QR = ${ab * scale}/${pq * scale}, so QR = ${qr * scale} cm. The side ratio is 1:${ratio}, so ar(ΔABC):ar(ΔPQR) = 1:${ratio * ratio}.`,
           label: "5-mark · similarity and area",
         };
       }
@@ -74,7 +76,7 @@ function triangles10(index: number): ContentItem[] {
         };
       }
     }
-  });
+  }, 145);
 }
 
 function coordinate10(index: number): ContentItem[] {
@@ -181,6 +183,16 @@ function trigonometry(index: number): ContentItem[] {
     { prompt: "Evaluate 2 cosec² 45°.", answer: "4", solution: "2(√2)² = 4." },
     { prompt: "Evaluate 5 cos² 60° + 4 sec² 30°.", answer: "79/12", solution: "5(1/4) + 4(4/3) = 5/4 + 16/3 = 79/12." },
     { prompt: "Evaluate 2 sin 30° + 3 cos 60° − tan 45°.", answer: "1.5", solution: "1 + 1.5 − 1 = 1.5." },
+    { prompt: "Evaluate 3 cosec² 60° − 2 sec² 45°.", answer: "0", solution: "3(4/3) − 2(2) = 4 − 4 = 0." },
+    { prompt: "Evaluate sin 45° sec 45°.", answer: "1", solution: "(1/√2) × √2 = 1." },
+    { prompt: "Evaluate 2 cos² 45°.", answer: "1", solution: "2(1/2) = 1." },
+    { prompt: "Evaluate tan² 60° − 3.", answer: "0", solution: "(√3)² − 3 = 3 − 3 = 0." },
+    { prompt: "Evaluate sin 60° ÷ cos 30°.", answer: "1", solution: "(√3/2) ÷ (√3/2) = 1." },
+    { prompt: "Evaluate 3 sin² 45° + 1.", answer: "5/2", solution: "3(1/2) + 1 = 5/2." },
+    { prompt: "Evaluate 4 cos² 30° − 3.", answer: "0", solution: "4(3/4) − 3 = 0." },
+    { prompt: "Evaluate sec 30° cos 30°.", answer: "1", solution: "(2/√3)(√3/2) = 1." },
+    { prompt: "Evaluate tan 60° cot 60°.", answer: "1", solution: "√3 × 1/√3 = 1." },
+    { prompt: "Evaluate 2 sin² 60° + cos² 60°.", answer: "7/4", solution: "2(3/4) + 1/4 = 7/4." },
   ];
   return buildChapterDrill("10-trigonometry", (i) => {
     const v = Math.floor(i / 5);
@@ -256,7 +268,7 @@ function trigonometry(index: number): ContentItem[] {
         };
       }
     }
-  });
+  }, 145);
 }
 
 function applications(index: number): ContentItem[] {

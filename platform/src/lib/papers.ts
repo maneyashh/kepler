@@ -1,13 +1,16 @@
 import {
+  chapterSubject,
   chaptersForGrade,
   type ContentItem,
   type DataTable,
   type DiagramName,
   type Grade,
+  type ScienceDiagramName,
 } from "@/content";
 import { paperMcqsByGrade, paperShortByGrade } from "@/content/challenge-bank";
 import { paperProblemsByGrade } from "@/content/paper-problems";
 import { masterPaperItems, MASTER_PAPER_ID } from "@/content/master-paper";
+import { scienceCaseStudyItems } from "@/content/science-paper";
 
 export type PaperKind = "cbse" | "exemplar" | "prelim" | "master";
 
@@ -17,6 +20,7 @@ export type PaperMeta = {
   title: string;
   subtitle: string;
   kind: PaperKind;
+  subject: "maths" | "science";
   totalMarks: number;
   readingMinutes: number;
   writingMinutes: number;
@@ -38,6 +42,7 @@ export type PaperQuestion = {
   answer: string;
   solution: string;
   diagram: DiagramName | null;
+  scienceDiagram: ScienceDiagramName | null;
   table: DataTable | null;
 };
 
@@ -57,12 +62,31 @@ const INSTRUCTIONS = [
   "There is no internal choice in this practice paper. Attempt every question.",
 ];
 
+const SCIENCE_INSTRUCTIONS = [
+  "This paper has 39 questions in five sections. All questions are compulsory.",
+  "Section A has 20 one-mark MCQs. Section B has 6 questions of 2 marks, Section C has 7 questions of 3 marks, Section D has 3 questions of 5 marks and Section E has 3 case-based questions of 4 marks.",
+  "The paper covers Physics, Chemistry and Biology. Section A carries objective questions from all three strands; the written sections are drawn from Physics and Chemistry, as the biology bank is MCQ-only by design.",
+  "Marks are awarded for correct reasoning, units and labelled diagrams, not only for the final answer.",
+  "Use g = 9.8 m/s² unless the question states otherwise. Take the speed of sound in air as 344 m/s where needed.",
+  "There is no internal choice in this practice paper. Attempt every question.",
+];
+
 function sections() {
   return [
     { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
     { name: "Section B", detail: "Short answer questions", marksEach: 2, count: 5 },
     { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 6 },
     { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 4 },
+    { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
+  ];
+}
+
+function scienceSections() {
+  return [
+    { name: "Section A", detail: "Multiple choice questions", marksEach: 1, count: 20 },
+    { name: "Section B", detail: "Very short answer questions", marksEach: 2, count: 6 },
+    { name: "Section C", detail: "Short answer questions", marksEach: 3, count: 7 },
+    { name: "Section D", detail: "Long answer questions", marksEach: 5, count: 3 },
     { name: "Section E", detail: "Case-based questions", marksEach: 4, count: 3 },
   ];
 }
@@ -74,6 +98,7 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "CBSE Pattern Paper 1",
     subtitle: "Board blueprint · original hard set",
     kind: "cbse",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
@@ -86,6 +111,7 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "Exemplar-Weighted Paper",
     subtitle: "Proofs, applications and multi-step reasoning",
     kind: "exemplar",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
@@ -98,6 +124,7 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "School Prelim Simulation",
     subtitle: "Toughest mix · full 3-hour paper",
     kind: "prelim",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
@@ -110,6 +137,7 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "Kepler Master Paper",
     subtitle: "Beyond the board · ten grand problems, full worked solutions",
     kind: "master",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
@@ -130,6 +158,7 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "CBSE Pattern Paper 1",
     subtitle: "Board blueprint · original hard set",
     kind: "cbse",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
@@ -142,6 +171,7 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "Exemplar-Weighted Paper",
     subtitle: "Proofs, applications and multi-step reasoning",
     kind: "exemplar",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
@@ -154,11 +184,64 @@ export const PAPER_CATALOG: PaperMeta[] = [
     title: "School Prelim Simulation",
     subtitle: "Toughest mix · full 3-hour paper",
     kind: "prelim",
+    subject: "maths",
     totalMarks: 80,
     readingMinutes: READING_MINUTES,
     writingMinutes: WRITING_MINUTES,
     instructions: INSTRUCTIONS,
     sections: sections(),
+  },
+  {
+    id: "9-science-1",
+    grade: 9,
+    title: "Science Board Pattern Paper 1",
+    subtitle: "Physics · Chemistry · Biology · original board set",
+    kind: "cbse",
+    subject: "science",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: SCIENCE_INSTRUCTIONS,
+    sections: scienceSections(),
+  },
+  {
+    id: "9-science-2",
+    grade: 9,
+    title: "Science Prelim Simulation",
+    subtitle: "Applications, numericals and case studies",
+    kind: "prelim",
+    subject: "science",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: SCIENCE_INSTRUCTIONS,
+    sections: scienceSections(),
+  },
+  {
+    id: "10-science-1",
+    grade: 10,
+    title: "Science Board Pattern Paper 1",
+    subtitle: "Physics · Chemistry · Biology · original board set",
+    kind: "cbse",
+    subject: "science",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: SCIENCE_INSTRUCTIONS,
+    sections: scienceSections(),
+  },
+  {
+    id: "10-science-2",
+    grade: 10,
+    title: "Science Prelim Simulation",
+    subtitle: "Applications, numericals and case studies",
+    kind: "prelim",
+    subject: "science",
+    totalMarks: 80,
+    readingMinutes: READING_MINUTES,
+    writingMinutes: WRITING_MINUTES,
+    instructions: SCIENCE_INSTRUCTIONS,
+    sections: scienceSections(),
   },
 ];
 
@@ -203,17 +286,19 @@ type PoolItem = {
 };
 
 function buildChallengePool(grade: Grade): PoolItem[] {
-  return chaptersForGrade(grade).flatMap((chapter) =>
-    chapter.concepts.flatMap((concept) =>
-      concept.items
-        .filter((item) => item.type === "worked" && (item.marks ?? 0) >= 3 && item.difficulty >= 4)
-        .map((item) => ({
-          item,
-          chapterTitle: chapter.title,
-          chapterId: chapter.id,
-        })),
-    ),
-  );
+  return chaptersForGrade(grade)
+    .filter((chapter) => chapterSubject(chapter) === "maths")
+    .flatMap((chapter) =>
+      chapter.concepts.flatMap((concept) =>
+        concept.items
+          .filter((item) => item.type === "worked" && (item.marks ?? 0) >= 3 && item.difficulty >= 4)
+          .map((item) => ({
+            item,
+            chapterTitle: chapter.title,
+            chapterId: chapter.id,
+          })),
+      ),
+    );
 }
 
 function paperPool(items: ContentItem[], label: string): PoolItem[] {
@@ -222,6 +307,100 @@ function paperPool(items: ContentItem[], label: string): PoolItem[] {
 
 function buildPaperProblemPool(grade: Grade): PoolItem[] {
   return paperProblemsByGrade[grade].map(({ item, chapterTitle, chapterId }) => ({
+    item,
+    chapterTitle,
+    chapterId,
+  }));
+}
+
+/**
+ * Science Section A is drawn from the authored MCQ practice banks. Concept
+ * checks are excluded: they are deliberately easier than a board MCQ section.
+ */
+function buildScienceMcqPool(grade: Grade): PoolItem[] {
+  return chaptersForGrade(grade)
+    .filter((chapter) => chapterSubject(chapter) !== "maths")
+    .flatMap((chapter) =>
+      chapter.concepts.flatMap((concept) =>
+        concept.items
+          .filter(
+            (item) =>
+              item.type === "mcq" &&
+              item.id.includes("-sci-") &&
+              (item.options?.length ?? 0) >= 3 &&
+              item.difficulty >= 3,
+          )
+          .map((item) => ({
+            item,
+            chapterTitle: chapter.title,
+            chapterId: chapter.id,
+          })),
+      ),
+    );
+}
+
+function buildScienceWrittenPool(grade: Grade, marks: number): PoolItem[] {
+  return chaptersForGrade(grade)
+    .filter((chapter) => {
+      const subject = chapterSubject(chapter);
+      return subject === "physics" || subject === "chemistry";
+    })
+    .flatMap((chapter) =>
+      chapter.concepts.flatMap((concept) =>
+        concept.items
+          .filter(
+            (item) =>
+              item.id.includes("-sci-") &&
+              item.type !== "mcq" &&
+              (item.marks ?? 0) === marks &&
+              item.difficulty >= 3,
+          )
+          .map((item) => ({
+            item,
+            chapterTitle: chapter.title,
+            chapterId: chapter.id,
+          })),
+      ),
+    );
+}
+
+/**
+ * Section D needs a genuinely long question. The authored worked examples are
+ * exactly that, so they are promoted into paper items with their full method.
+ */
+function buildScienceLongPool(grade: Grade): PoolItem[] {
+  return chaptersForGrade(grade)
+    .filter((chapter) => {
+      const subject = chapterSubject(chapter);
+      return subject === "physics" || subject === "chemistry";
+    })
+    .flatMap((chapter) =>
+      chapter.concepts.map((concept) => ({
+        chapterTitle: chapter.title,
+        chapterId: chapter.id,
+        item: {
+          id: `${concept.id}-long`,
+          type: "worked" as const,
+          difficulty: 5 as const,
+          prompt: concept.worked.problem,
+          answer: { display: concept.worked.answer, accepted: [concept.worked.answer] },
+          hints: [
+            "Identify the principle or equation the question is testing.",
+            "Write the steps in order and keep the units attached.",
+          ],
+          solution: concept.worked.steps
+            .map((step, index) => `Step ${index + 1}: ${step}`)
+            .join(" "),
+          marks: 5,
+          source: "Kepler extended response · original",
+          label: "5-mark · extended response",
+        } satisfies ContentItem,
+      })),
+    );
+}
+
+function buildScienceCasePool(grade: Grade): PoolItem[] {
+  return scienceCaseStudyItems(grade).map(({ item, chapterTitle, chapterId }) => ({
     item,
     chapterTitle,
     chapterId,
@@ -273,6 +452,52 @@ function answerOf(item: ContentItem) {
   return "";
 }
 
+function buildSciencePaper(meta: PaperMeta): BuiltPaper {
+  const random = makeRandom(hashSeed(meta.id) + meta.grade * 631);
+  const used = new Set<string>();
+  const mcqPool = buildScienceMcqPool(meta.grade);
+  const shortPool = buildScienceWrittenPool(meta.grade, 2);
+  const mediumPool = buildScienceWrittenPool(meta.grade, 3);
+  const longPool = buildScienceLongPool(meta.grade);
+  const casePool = buildScienceCasePool(meta.grade);
+
+  const pools: Record<string, { pool: PoolItem[]; filter: (entry: PoolItem) => boolean }> = {
+    "Section A": { pool: mcqPool, filter: (entry) => Boolean(entry.item.options?.length) },
+    "Section B": { pool: shortPool, filter: () => true },
+    "Section C": { pool: mediumPool, filter: () => true },
+    "Section D": { pool: longPool, filter: () => true },
+    "Section E": { pool: casePool, filter: () => true },
+  };
+
+  const sections = meta.sections.map((section) => {
+    const source = pools[section.name] ?? { pool: mediumPool, filter: () => true };
+    const entries = pickBalanced(
+      source.pool,
+      used,
+      section.count,
+      source.filter,
+      random,
+    );
+    return {
+      ...section,
+      items: entries.map((entry) => ({
+        id: entry.item.id,
+        prompt: entry.item.prompt,
+        options: section.name === "Section A" ? entry.item.options ?? null : null,
+        marks: section.marksEach,
+        chapterTitle: entry.chapterTitle,
+        answer: answerOf(entry.item),
+        solution: entry.item.solution,
+        diagram: entry.item.diagram ?? null,
+        scienceDiagram: entry.item.scienceDiagram ?? null,
+        table: entry.item.table ?? null,
+      })),
+    };
+  });
+
+  return { ...meta, sections };
+}
+
 export function buildPaper(paperId: string): BuiltPaper | null {
   const meta = getPaperMeta(paperId);
   if (!meta) return null;
@@ -293,11 +518,16 @@ export function buildPaper(paperId: string): BuiltPaper | null {
             answer: answerOf(item),
             solution: item.solution,
             diagram: item.diagram ?? null,
+            scienceDiagram: item.scienceDiagram ?? null,
             table: item.table ?? null,
           })),
         },
       ],
     };
+  }
+
+  if (meta.subject === "science") {
+    return buildSciencePaper(meta);
   }
 
   const random = makeRandom(hashSeed(paperId) + meta.grade * 991);
@@ -346,6 +576,7 @@ export function buildPaper(paperId: string): BuiltPaper | null {
         answer: answerOf(entry.item),
         solution: entry.item.solution,
         diagram: entry.item.diagram ?? null,
+        scienceDiagram: entry.item.scienceDiagram ?? null,
         table: entry.item.table ?? null,
       })),
     };
@@ -360,6 +591,8 @@ export function publicPaper(paper: BuiltPaper) {
     grade: paper.grade,
     title: paper.title,
     subtitle: paper.subtitle,
+    kind: paper.kind,
+    subject: paper.subject,
     totalMarks: paper.totalMarks,
     readingMinutes: paper.readingMinutes,
     writingMinutes: paper.writingMinutes,
@@ -378,6 +611,7 @@ export function publicPaper(paper: BuiltPaper) {
         marks: item.marks,
         chapterTitle: item.chapterTitle,
         diagram: item.diagram,
+        scienceDiagram: item.scienceDiagram,
         table: item.table,
       })),
     })),
@@ -394,6 +628,7 @@ export function paperMarkingScheme(paper: BuiltPaper) {
       solution: item.solution,
       chapterTitle: item.chapterTitle,
       diagram: item.diagram,
+      scienceDiagram: item.scienceDiagram,
       table: item.table,
     })),
   );

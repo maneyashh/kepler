@@ -1,5 +1,7 @@
 export type Grade = 9 | 10;
 
+export type Subject = "maths" | "physics" | "chemistry" | "biology";
+
 export type ItemType = "mcq" | "numeric" | "expression" | "multi" | "text" | "ordered" | "worked";
 
 export type DiagramName =
@@ -24,6 +26,44 @@ export type DiagramName =
   | "coordinate-plane"
   | "parabola"
   | "histogram";
+
+/**
+ * Science diagrams are drawn as compact, labelled SVGs. They are deliberately
+ * named by the idea they teach, not by the chapter that happens to use them,
+ * so one diagram can serve notes, short notes and practice without drifting.
+ */
+export type ScienceDiagramName =
+  | "plant-cell"
+  | "animal-cell"
+  | "neuron"
+  | "reflex-arc"
+  | "human-eye"
+  | "digestive-system"
+  | "heart"
+  | "nephron"
+  | "flower"
+  | "food-chain"
+  | "carbon-structures"
+  | "ph-scale"
+  | "reactivity-series"
+  | "electrolysis"
+  | "states-of-matter"
+  | "motion-graphs"
+  | "force-body"
+  | "sound-wave"
+  | "ear"
+  | "ray-mirror"
+  | "refraction-slab"
+  | "prism-dispersion"
+  | "electric-circuit"
+  | "magnetic-field"
+  | "solenoid"
+  | "ac-generator"
+  | "domestic-circuit"
+  | "covalent-bond"
+  | "ionic-bond"
+  | "atom-structure"
+  | "distillation";
 
 export type DataTable = {
   caption?: string;
@@ -51,6 +91,7 @@ export type ContentItem = {
   source?: string;
   marks?: number;
   diagram?: DiagramName;
+  scienceDiagram?: ScienceDiagramName;
   table?: DataTable;
 };
 
@@ -83,5 +124,9 @@ export type Chapter = {
   no: number;
   title: string;
   blurb: string;
+  /** Maths is the default so the existing maths chapter files stay unchanged. */
+  subject?: Subject;
+  /** Approximate board marks weightage; falls back to the subject table. */
+  weightage?: number;
   concepts: Concept[];
 };

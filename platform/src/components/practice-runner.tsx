@@ -19,8 +19,9 @@ import { Pip } from "./pip";
 import { Meter } from "./meter";
 import { useSettings } from "./settings-provider";
 import { DataTableView, MathDiagram } from "./math-diagram";
+import { ScienceFigure } from "./science-figure";
 import { cn } from "@/lib/utils";
-import type { DataTable, DiagramName } from "@/content";
+import type { DataTable, DiagramName, ScienceDiagramName } from "@/content";
 
 type PracticeItem = {
   id: string;
@@ -36,13 +37,16 @@ type PracticeItem = {
   marks: number;
   topic: string;
   chapterTitle: string;
+  subject: "maths" | "physics" | "chemistry" | "biology";
   boardStyle: boolean;
   diagram: DiagramName | null;
+  scienceDiagram: ScienceDiagramName | null;
   table: DataTable | null;
 };
 
 type StartResponse = {
   chapter: { id: string; title: string; no: number; blurb: string };
+  subject: PracticeItem["subject"];
   recommended: number;
   available: number;
   hard: number;
@@ -51,10 +55,24 @@ type StartResponse = {
 
 type Logged = { solved: Set<string>; revealed: Set<string> };
 
+const SUBJECT_LABELS: Record<PracticeItem["subject"], string> = {
+  maths: "Maths",
+  physics: "Physics",
+  chemistry: "Chemistry",
+  biology: "Biology",
+};
+
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function promptFor(subject: PracticeItem["subject"]) {
+  if (subject === "biology") return "Choose the one correct answer.";
+  if (subject === "physics") return "Solve it on paper, with units at every step.";
+  if (subject === "chemistry") return "Objective questions are auto-marked; written ones are checked after your attempt.";
+  return "Written answer · solve it on paper first";
 }
 
 export function PracticeRunner({
@@ -77,6 +95,7 @@ export function PracticeRunner({
   const [revealedCount, setRevealedCount] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [timings, setTimings] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const logged = useRef<Logged>({ solved: new Set(), revealed: new Set() });
 
@@ -116,6 +135,7 @@ export function PracticeRunner({
     setRevealedCount(0);
     setSeconds(0);
     setTimings([]);
+    setSelected(null);
     logged.current = { solved: new Set(), revealed: new Set() };
     try {
       const response = await fetch("/api/practice", {
@@ -138,6 +158,7 @@ export function PracticeRunner({
   }, [load]);
 
   const current = data?.items[index] ?? null;
+  const isMcq = Boolean(current?.options && current.options.length > 0);
 
   useEffect(() => {
     if (!current || !settings.readAloud) return;
@@ -163,6 +184,7 @@ export function PracticeRunner({
     setIndex((value) => value + 1);
     setRevealed(false);
     setHintsShown(0);
+    setSelected(null);
   }
 
   function reveal() {
@@ -179,12 +201,24 @@ export function PracticeRunner({
     next();
   }
 
+  function checkMcq() {
+    if (!current || selected === null || revealed) return;
+    setRevealed(true);
+    if (selected === current.answerIndex) {
+      setSolved((value) => value + 1);
+      log("practice_solved", current, seconds);
+    } else {
+      setRevealedCount((value) => value + 1);
+      log("practice_revealed", current, seconds);
+    }
+  }
+
   if (loading) {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center justify-center py-24 text-center">
         <Pip size={104} mood="think" />
         <p className="mt-4 flex items-center gap-2 text-sm text-mute">
-          <Loader2 size={15} className="animate-spin" /> Choosing hard questions from{" "}
+          <Loader2 size={15} className="animate-spin" /> Choosing board-level questions from{" "}
           {chapterTitle}…
         </p>
       </div>
@@ -268,6 +302,7 @@ export function PracticeRunner({
 
   if (!data || !current) return null;
   const progress = data.items.length ? index / data.items.length : 0;
+  const correctOption = revealed && isMcq ? current.answerIndex : null;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -286,7 +321,9 @@ export function PracticeRunner({
       <div className="panel p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="chip">{current.topic}</span>
+            <span className="chip">
+              {SUBJECT_LABELS[current.subject]} · {current.topic}
+            </span>
             <span className="chip-accent">{current.source ?? "Board level"}</span>
             <span className="chip">
               {current.marks} mark{current.marks === 1 ? "" : "s"}
@@ -328,26 +365,39 @@ export function PracticeRunner({
         {current.diagram && (
           <MathDiagram name={current.diagram} className="mt-5 max-w-[380px] text-mute" />
         )}
+        {current.scienceDiagram && (
+          <ScienceFigure name={current.scienceDiagram} className="mt-5" />
+        )}
         {current.table && <DataTableView table={current.table} />}
 
-        {(!current.options || current.options.length === 0) && (
+        {!isMcq && (
           <p className="mt-4 text-xs uppercase tracking-[0.12em] text-faint">
-            Written answer · solve it on paper first
+            {promptFor(current.subject)}
           </p>
         )}
 
-        {current.options && current.options.length > 0 && (
-          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+        {isMcq && current.options && (
+          <div className="mt-6 grid gap-2 sm:grid-cols-2" role="group" aria-label="Answer options">
             {current.options.map((option, optionIndex) => {
-              const isCorrect = revealed && current.answerIndex === optionIndex;
+              const isCorrect = correctOption === optionIndex;
+              const isPicked = selected === optionIndex;
+              const isWrongPick = revealed && isPicked && !isCorrect;
               return (
-                <div
+                <button
                   key={`${option}-${optionIndex}`}
+                  type="button"
+                  onClick={() => !revealed && setSelected(optionIndex)}
+                  disabled={revealed}
+                  aria-pressed={isPicked}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl border px-4 py-3.5 font-display text-base",
+                    "flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left font-display text-base transition",
                     isCorrect
                       ? "border-mint/60 bg-mint/10 text-ink"
-                      : "border-line bg-deep/60 text-mute",
+                      : isWrongPick
+                        ? "border-rose/60 bg-rose/10 text-ink"
+                        : isPicked
+                          ? "border-accent/60 bg-accent/10 text-ink"
+                          : "border-line bg-deep/60 text-mute hover:border-accent/40 hover:text-ink",
                   )}
                 >
                   <span
@@ -355,16 +405,26 @@ export function PracticeRunner({
                       "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
                       isCorrect
                         ? "border-mint/60 bg-mint/15 text-mint"
-                        : "border-line bg-panel text-mute",
+                        : isWrongPick
+                          ? "border-rose/60 bg-rose/15 text-rose"
+                          : isPicked
+                            ? "border-accent/60 bg-accent/15 text-accent-soft"
+                            : "border-line bg-panel text-mute",
                     )}
                   >
                     {isCorrect ? <Check size={14} /> : String.fromCharCode(65 + optionIndex)}
                   </span>
                   {option}
-                </div>
+                </button>
               );
             })}
           </div>
+        )}
+
+        {isMcq && !revealed && (
+          <p className="mt-3 text-xs text-faint">
+            Pick one option, then check it. A wrong check does not raise mastery.
+          </p>
         )}
 
         <div className="mt-6 rounded-xl border border-line/70 bg-deep/40 p-4">
@@ -396,7 +456,11 @@ export function PracticeRunner({
         {revealed && (
           <div className="mt-5 animate-fade-up rounded-xl border border-mint/30 bg-mint/6 p-4">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-mint">
-              Worked solution
+              {isMcq
+                ? selected === current.answerIndex
+                  ? "Correct · worked solution"
+                  : "Worked solution"
+                : "Worked solution"}
             </p>
             <p className="mt-1 font-display text-xl text-ink">{current.answer || "See method"}</p>
             <p className="mt-3 text-sm leading-relaxed text-mute">{current.solution}</p>
@@ -405,14 +469,30 @@ export function PracticeRunner({
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           {!revealed ? (
-            <>
-              <button type="button" onClick={claimSolved} className="btn-primary flex-1 py-3">
-                <Check size={16} /> I solved it — next
-              </button>
-              <button type="button" onClick={reveal} className="btn-ghost flex-1 py-3">
-                <Eye size={16} /> Show worked solution
-              </button>
-            </>
+            isMcq ? (
+              <>
+                <button
+                  type="button"
+                  onClick={checkMcq}
+                  disabled={selected === null}
+                  className="btn-primary flex-1 py-3 disabled:opacity-50"
+                >
+                  <Check size={16} /> Check answer
+                </button>
+                <button type="button" onClick={reveal} className="btn-ghost flex-1 py-3">
+                  <Eye size={16} /> Show worked solution
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={claimSolved} className="btn-primary flex-1 py-3">
+                  <Check size={16} /> I solved it — next
+                </button>
+                <button type="button" onClick={reveal} className="btn-ghost flex-1 py-3">
+                  <Eye size={16} /> Show worked solution
+                </button>
+              </>
+            )
           ) : (
             <button type="button" onClick={next} className="btn-primary flex-1 py-3">
               {index + 1 < data.items.length ? "Next question" : "Finish set"}{" "}
@@ -424,7 +504,7 @@ export function PracticeRunner({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-faint">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={13} /> {data.available} hard written-answer questions in this chapter
+          <Sparkles size={13} /> {data.available} board-level questions in this chapter
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock size={13} /> Timer is a pace guide, not a penalty

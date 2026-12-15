@@ -1,9 +1,9 @@
 # Kepler — the student platform
 
-Kepler is a student-only CBSE Maths workspace for **Class 9 and Class 10 (Standard 041)**. It
-gives you the chapter notes, a mind map, a formula sheet and an auto-marked concept check, then
-lets you practise the chapter with hard written-answer questions and sit a full timed sample paper
-at CBSE / Exemplar / school-prelim difficulty.
+Kepler is a student-only CBSE Maths and Science workspace for **Class 9 and Class 10** (Maths
+Standard 041, Science 086). It gives you chapter notes, a mind map, a formula sheet, labelled
+Science diagrams and an auto-marked concept check, then lets you practise the chapter and sit a
+full timed sample paper at CBSE / Exemplar / school-prelim difficulty.
 
 The original v1 demo still lives at the repository root. This folder is the real product and runs
 on port **3100**.
@@ -14,57 +14,76 @@ on port **3100**.
 
 ## What it covers
 
-| | Chapters | Concepts | Verified items | Hard practice | Paper-only |
+| Class | Subject | Chapters | Concepts | Items | Practice |
 | --- | --- | --- | --- | --- | --- |
-| Class 9 | 12 | 28 | 1,477 | 1,200 | 68 |
-| Class 10 (Standard) | 14 | 31 | 1,726 | 1,400 | 68 |
-| **Total** | **26** | **59** | **3,203** | **2,600** | **136** |
+| Class 9 | Maths | 12 | 28 | 1,677 | 1,400 |
+| Class 9 | Science | 12 | 36 | 780 | 600 |
+| Class 10 | Maths | 14 | 31 | 1,926 | 1,600 |
+| Class 10 | Science | 13 | 39 | 890 | 695 |
+| **Total** | | **51** | **134** | **5,273** | **4,295** |
 
-Every Class 9 and Class 10 Standard chapter is present: number systems, polynomials, coordinate
+Every Class 9 and Class 10 Maths chapter is present: number systems, polynomials, coordinate
 geometry, linear equations, Euclid, lines and angles, triangles, quadrilaterals, circles, Heron,
 mensuration, statistics, real numbers, quadratics, APs, trigonometry, applications of
 trigonometry, areas related to circles and probability.
 
-Each concept carries an outcome, a worked example, misconceptions and graded hints. Lesson and
-concept-check items are MCQ, numeric, symbolic expression, multi-part or short text. Symbolic
-answers are checked with **mathjs** equivalence, never by a language model.
+Every Class 9 and Class 10 Science chapter is present too. Class 9 covers matter, pure substances,
+atoms and molecules, atomic structure, the fundamental unit of life, tissues, motion, force laws,
+gravitation, work and energy, sound and food resources. Class 10 covers chemical reactions, acids
+and bases, metals and non-metals, carbon compounds, life processes, control and coordination,
+reproduction, heredity, light, the human eye, electricity, magnetism and the environment.
 
-Practice is deliberately hard-only. Each chapter has **100 original written-answer questions**:
-five hand-authored challenge questions plus 95 deterministic drill questions across five problem
-families. They are calibrated to RD Sharma, RS Aggarwal, NCERT, Exemplar, CBSE board papers and hard
-school prelims, carry 3, 4 or 5 marks, and may include an SVG diagram or a data table. A session
-deals 10 questions at random, and successive sets keep serving questions you have not seen yet
-until the chapter bank is exhausted, then restart from the oldest. The items are original and
-labelled honestly as “Board pattern · original”, “Exemplar-level · original” or “School prelim ·
-original” — nothing is reproduced verbatim from a copyrighted book or paper.
+Maths concepts carry an outcome, a worked example, misconceptions and graded hints. Science
+chapters add **last-minute short notes**, key ideas, formula/relation sheets, exam-room tips and
+**38 labelled diagrams** — digestive system, heart, neuron, reflex arc, nephron, ray diagrams,
+electric circuits, magnetic fields, covalent and ionic bonding, and more. Lesson and concept-check
+items are MCQ, numeric, symbolic expression, multi-part or short text. Symbolic maths answers are
+checked with **mathjs** equivalence, never by a language model.
+
+Maths practice is deliberately hard-only. Most chapters have **100 original written-answer
+questions**; eight high-weightage chapters carry **150**. Each chapter combines hand-authored
+challenge questions with deterministic drill families. They are calibrated to RD Sharma, RS
+Aggarwal, NCERT, Exemplar, CBSE board papers and hard school prelims, carry 3, 4 or 5 marks, and
+may include an SVG diagram or a data table. Science practice follows the subject policy: Biology
+is **MCQ only**, Chemistry mixes objective and written questions, and Physics is **numerical and
+quantitative written work**. A session deals 10 questions at random, and successive sets keep
+serving questions you have not seen yet until the chapter bank is exhausted, then restart from the
+oldest. Every item is original and labelled honestly as “Board pattern · original”,
+“Exemplar-level · original” or “School prelim · original” — nothing is reproduced verbatim from a
+copyrighted book or paper.
 
 ---
 
 ## The study loop
 
 1. **Read.** Each chapter opens with the big picture, the ideas you must know and a formula sheet.
+   Science chapters also carry last-minute short notes and labelled diagrams you must be able to
+   draw.
 2. **See the shape.** The mind map puts every branch of the chapter on one screen.
 3. **Check.** A short multiple-choice concept check is marked by the maths engine. Wrong answers
    still explain the idea, and every response updates mastery.
-4. **Practise.** Pick a chapter and press one **Practice** button. Every chapter holds 100 hard
-   written-answer questions at 3, 4 or 5 marks — never warm-up MCQs — and each session deals 10 at
-   random. New sets keep serving unseen questions until the chapter bank is exhausted, then restart
-   from the oldest. Questions can carry diagrams or data tables, and a per-question timer resets to
-   0 on each new question and records your solve time. Solve on paper, then claim the question or
-   reveal the full worked solution.
-5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint: 20 hard MCQs drawn from a
-   32-question pool, a 12-question 2-mark pool, and 6×3, 4×5 and 3×4-mark questions drawn from 24
-   hand-authored long-form board problems per grade. Those problems carry sub-parts, internal
-   reasoning, diagrams and data tables. Reading time is 15 minutes, writing is 3 hours. Answers
-   autosave, the clock is server-timed, and at the deadline the paper is collected and no longer
-   shown. Diagrams and data tables appear in both the paper and the marking scheme. The **Kepler
-   Master Paper** is a separate 80-mark paper of ten 8-mark grand problems, deliberately beyond
-   board difficulty, with full worked solutions and marking notes.
+4. **Practise.** Pick a chapter and press one **Practice** button. Maths chapters hold 100 hard
+   written-answer questions — eight high-weightage chapters hold 150 — at 3, 4 or 5 marks, never
+   warm-up MCQs. Biology practice is auto-marked MCQ, Chemistry mixes objective and written work,
+   and Physics is numerical. Each session deals 10 at random. New sets keep serving unseen
+   questions until the chapter bank is exhausted, then restart from the oldest. Questions can carry
+   diagrams or data tables, and a per-question timer resets to 0 on each new question and records
+   your solve time. Solve on paper, then claim the question or reveal the full worked solution.
+5. **Sit a paper.** Full 80-mark papers follow the CBSE blueprint. Maths papers have 38 questions:
+   20 hard MCQs drawn from a 32-question pool, a 12-question 2-mark pool, and 6×3, 4×5 and 3×4-mark
+   questions drawn from hand-authored long-form board problems. Science papers have 39 questions:
+   20×1, 6×2, 7×3, 3×5 and 3×4, with Biology kept to Section A and written sections drawn from
+   Physics and Chemistry. Reading time is 15 minutes, writing is 3 hours. Answers autosave, the
+   clock is server-timed, and at the deadline the paper is collected and no longer shown. Diagrams
+   and data tables appear in both the paper and the marking scheme. The **Kepler Master Paper** is
+   a separate 80-mark paper of ten 8-mark grand problems, deliberately beyond board difficulty,
+   with full worked solutions and marking notes.
 
-Today is deliberately quiet: a rotating motivational quote, one calm study reminder and no links
-out to other sections. Progress uses what you actually did: chapters touched, auto-marked accuracy,
-practice volume, consistency, recent answers, weighted readiness and **average solve time per
-chapter**. Mastery is never hand-set, and revealing a solution never raises it.
+Today is deliberately quote-led and calm, but it is not a dead end: it offers a next-chapter note
+guide, a practice set, a formula revision, a concept check, a full paper and a diagram of the day.
+Progress uses what you actually did: chapters touched, auto-marked accuracy, practice volume,
+consistency, recent answers, weighted readiness and **average solve time per chapter**. Mastery is
+never hand-set, and revealing a solution never raises it.
 
 ---
 
@@ -103,14 +122,14 @@ Data lives in `platform/data/pg` (embedded Postgres). Delete that folder to star
 
 | Route | Purpose |
 | --- | --- |
-| `/app` | Today: rotating quote, one calm study reminder, no links or scores |
-| `/app/chapters` | Every chapter and its notes → map → formulas → check loop |
-| `/app/chapters/[id]/notes` | Notes, formula sheet, worked examples and auto-marked concept check |
+| `/app` | Today: quote, calm reminder and real next actions across notes, practice, papers and progress |
+| `/app/chapters` | Every Maths and Science chapter, grouped by subject, with the notes → map → formulas → check loop |
+| `/app/chapters/[id]/notes` | Notes, short notes, labelled diagrams, formula/relations, worked examples and auto-marked concept check |
 | `/app/chapters/[id]/map` | Server-rendered chapter mind map |
 | `/app/chapters/[id]/test` | Full-chapter MCQ check |
-| `/app/practice` | Chapter-first practice with one Practice action and hard-question counts |
-| `/app/practice/run?chapter=…` | Hard written-answer runner: timer, diagrams, hint, reveal, claim solved |
-| `/app/practice/paper` | Paper catalogue and timer explainer |
+| `/app/practice` | Subject tabs and chapter-first practice with one Practice action and subject-aware counts |
+| `/app/practice/run?chapter=…` | Practice runner: timer, diagrams, MCQ checking or written reveal, hint, claim solved |
+| `/app/practice/paper` | Maths and Science paper catalogue with the timer explainer |
 | `/app/practice/paper/[paperId]` | Timed paper: reading lock, writing countdown, autosave, marking scheme |
 | `/app/progress` | Coverage, accuracy, practice pace, consistency, heatmap and per-chapter insight |
 
@@ -135,30 +154,36 @@ src/
       paper                  catalogue, start, state, save, submit
       health                 content audit + status
   content/
-    study.ts                 authored overview, key ideas, formulas, mind-map branches, tips
+    study.ts                 authored overview, key ideas, formulas, mind-map branches, tips,
+                             short notes and diagrams (Maths + Science)
     practice-bank.ts         concept-check and lesson items
-    challenge-9.ts           five hand-authored hard practice items per Class 9 chapter
-    challenge-10.ts          five hand-authored hard practice items per Class 10 chapter
-    hard-drill-9*.ts         95 deterministic hard drill items per Class 9 chapter
-    hard-drill-10*.ts        95 deterministic hard drill items per Class 10 chapter
+    challenge-9.ts           five hand-authored hard practice items per Class 9 maths chapter
+    challenge-10.ts          five hand-authored hard practice items per Class 10 maths chapter
+    hard-drill-9*.ts         95–145 deterministic hard drill items per Class 9 maths chapter
+    hard-drill-10*.ts        95–145 deterministic hard drill items per Class 10 maths chapter
     drill-utils.ts           shared hard-drill builders and number helpers
+    science-9*.ts            authored Class 9 Science chapters, notes, short notes and diagrams
+    science-10*.ts           authored Class 10 Science chapters, notes, short notes and diagrams
+    science-bank-*.ts        subject-aware Science practice banks (MCQ / written / numerical)
+    science-utils.ts         Science bank builder, MCQ option rotation and diagram wiring
+    science-paper.ts         authored Science case studies and paper support
     master-paper.ts          the ten-problem Kepler Master Paper
     paper-bank.ts            32 hard MCQs and 12 two-mark questions per grade
-    paper-problems.ts        24 long-form 3/4/5-mark board problems per grade
+    paper-problems.ts        long-form 3/4/5-mark board problems per grade
     (concept banks)          lesson items merged into one verified bank
-  components/                UI, Pip dock, runners, meters, access panel, maths diagrams
+  components/                UI, Pip dock, runners, meters, access panel, maths and Science diagrams
   lib/
     engine.ts                mastery, attempts, events
     activity.ts              readiness, streaks, heatmap, chapter activity and pace
-    study.ts                 weightage, hard practice selection, quiz selection, formula of the day
-    papers.ts                paper blueprint, hard deterministic builder, marking scheme
-    math/verify.ts           deterministic answer equivalence
+    study.ts                 subject-aware practice selection, weightage, quiz selection, formula of the day
+    papers.ts                Maths and Science paper blueprints, deterministic builders, marking scheme
+    math/verify.ts           deterministic maths answer equivalence
     db/                      PGlite + Drizzle, lazy singleton
     auth.ts                  scrypt hashing, httpOnly sessions
-    content-audit.ts         integrity gate
+    content-audit.ts         subject-aware integrity gate
 scripts/
-  smoke.mjs                  99 end-to-end API checks
-  visual-check.mjs           screenshots, overflow, axe
+  smoke.mjs                  121 end-to-end API checks
+  visual-check.mjs           screenshots, overflow, axe (Maths and Science pages)
   seed-demo.mjs              demo account + evidence
 ```
 
@@ -189,16 +214,23 @@ only auto-marked answers feed accuracy and mastery.
 
 ### Timed papers
 
-`src/lib/papers.ts` defines the 80-mark blueprint: Section A 20×1, B 5×2, C 6×3, D 4×5 and E 3×4.
-The builder draws Section A from the 32 hard paper-only MCQs, Section B from the 12-question
-two-mark bank, and Sections C–E from 24 hand-authored long-form board problems per grade. Each
-paper has its own seeded selection, so the written sections differ between the CBSE, Exemplar and
-Prelim sets. Written problems carry sub-parts, worked marking notes, diagrams and data tables. The
-Kepler Master Paper is a separate blueprint: ten 8-mark grand problems with full worked solutions.
-Every paper is original, labelled as a Kepler practice paper, and never presented as an official
-CBSE release. Public payloads and marking schemes carry the diagram and table data. Attempts persist
-`startedAt`, `readingEndsAt`, `writingEndsAt`, answers and state server-side. Expired attempts return
-no paper content to the client.
+`src/lib/papers.ts` defines the Maths blueprint: Section A 20×1, B 5×2, C 6×3, D 4×5 and E 3×4 —
+38 questions, 80 marks. The builder draws Section A from the 32 hard paper-only MCQs, Section B
+from the 12-question two-mark bank, and Sections C–E from hand-authored long-form board problems
+per grade. Each paper has its own seeded selection, so the written sections differ between the
+CBSE, Exemplar and Prelim sets. Written problems carry sub-parts, worked marking notes, diagrams
+and data tables.
+
+The Science blueprint is 20×1 + 6×2 + 7×3 + 3×5 + 3×4 — 39 questions, 80 marks. Section A draws
+MCQs from all three sciences; Sections B–E draw written and numerical work from Physics and
+Chemistry only, which keeps Biology MCQ-only. Science paper questions carry labelled diagrams, and
+the seven authored case studies give the case-based section real data and multi-part stems.
+
+The Kepler Master Paper is a separate Maths blueprint: ten 8-mark grand problems with full worked
+solutions. Every paper is original, labelled as a Kepler practice paper, and never presented as an
+official CBSE release. Public payloads and marking schemes carry the diagram and table data.
+Attempts persist `startedAt`, `readingEndsAt`, `writingEndsAt`, answers and state server-side.
+Expired attempts return no paper content to the client.
 
 ---
 
@@ -215,9 +247,10 @@ Real support, not a settings page that only changes a font:
 - keyboard-first controls, visible focus, labelled switches;
 - Hindi / Hinglish is planned; Spanish was dropped from scope.
 
-`scripts/visual-check.mjs` runs axe across landing, signup, Today, chapters, notes, mind map,
-practice, the practice solution state, paper catalogue, paper reading, progress and the access
-panel. It also fails on horizontal overflow at desktop and mobile widths.
+`scripts/visual-check.mjs` runs axe across landing, signup, Today, chapters, Maths notes, Science
+notes, mind map, practice, the practice solution state, Biology MCQ feedback, paper catalogue,
+Maths paper reading, Science paper reading, progress and the access panel. It also fails on
+horizontal overflow at desktop and mobile widths.
 
 ---
 
@@ -225,21 +258,24 @@ panel. It also fails on horizontal overflow at desktop and mobile widths.
 
 ```bash
 npm run typecheck
+npx --yes tsx scripts/check-content.ts   # deep content audit, no server needed
 npm run smoke        # server must be running
 npm run visual       # server must be running; writes screenshots to temp
 ```
 
-`smoke.mjs` covers health/audit, auth, onboarding, the calm Today page, the 100-question hard-only
-practice bank and its 10-question sessions (including diagrams and data tables), single-action
-chapter rows, timed reveal/claim events, auto-marked concept checks, cross-grade rejection, every
-core page, notes content, the paper catalogue, the full paper lifecycle (reading window, writing
-window, autosave, submit, hidden after submission), long-form paper quality checks (multi-part stems
-and board-problem provenance), the Kepler Master Paper lifecycle, the marking scheme and progress
+`smoke.mjs` covers health/audit, auth, onboarding, the calm Today page, the 150-question
+high-weightage Maths bank and 10-question sessions (including diagrams and data tables),
+subject-aware Science practice (Biology MCQ-only, Chemistry mixed, Physics quantitative),
+single-action chapter rows, timed reveal/claim events, auto-marked concept checks, cross-grade
+rejection, every core page, Maths and Science notes content, the paper catalogue, both paper
+blueprints, the full paper lifecycle (reading window, writing window, autosave, submit, hidden
+after submission), long-form paper quality checks (multi-part stems and board-problem provenance),
+the Kepler Master Paper lifecycle, the Science paper lifecycle, the marking scheme and progress
 pace analytics.
 
-`/api/health` returns the content audit: duplicates, missing hints or solutions, canonical answers
-that do not verify, bad chapter/concept links and unknown prerequisites. A red audit is a failing
-product.
+`/api/health` returns the content audit: duplicates, missing hints or solutions, maths canonical
+answers that do not verify, Science MCQ option integrity, bad chapter/concept links and unknown
+prerequisites. A red audit is a failing product.
 
 ---
 

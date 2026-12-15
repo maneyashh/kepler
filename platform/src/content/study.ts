@@ -1,3 +1,6 @@
+import { scienceStudy9 } from "./science-9";
+import { scienceStudy10 } from "./science-10";
+
 export type Formula = {
   name: string;
   formula: string;
@@ -9,19 +12,34 @@ export type MindBranch = {
   leaves: string[];
 };
 
+export type ShortNote = {
+  heading: string;
+  points: string[];
+};
+
+export type StudyDiagram = {
+  name: import("./types").ScienceDiagramName;
+  caption: string;
+  note: string;
+};
+
 export type ChapterStudy = {
   overview: string[];
   keyIdeas: string[];
   formulas: Formula[];
   branches: MindBranch[];
   examTips: string[];
+  /** Compact revision bullets for the last day before a test. */
+  shortNotes?: ShortNote[];
+  /** Diagrams a student should be able to draw and label from memory. */
+  diagrams?: StudyDiagram[];
 };
 
 /**
  * Authored chapter notes, formula sheets and mind-map branches. These are
  * deliberately written as study material, not generated at request time.
  */
-export const studyByChapter: Record<string, ChapterStudy> = {
+const mathsStudyByChapter: Record<string, ChapterStudy> = {
   "9-number-systems": {
     overview: [
       "Number Systems is the grammar of every later chapter. You need to move confidently between fractions, terminating and recurring decimals, surds and powers.",
@@ -783,4 +801,14 @@ export const studyByChapter: Record<string, ChapterStudy> = {
       "For “at least one”, use the complement unless the list is tiny.",
     ],
   },
+};
+
+/**
+ * One lookup for every subject. Science notes are authored in the same shape
+ * as maths notes, so the notes and mind-map pages do not need a special case.
+ */
+export const studyByChapter: Record<string, ChapterStudy> = {
+  ...mathsStudyByChapter,
+  ...scienceStudy9,
+  ...scienceStudy10,
 };

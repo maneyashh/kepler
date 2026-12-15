@@ -13,7 +13,9 @@ function numberSystems(index: number): ContentItem[] {
     [3, 2], [5, 2], [5, 3], [7, 3], [7, 5],
     [10, 7], [11, 6], [11, 7], [13, 5], [13, 10],
     [14, 11], [15, 7], [17, 11], [17, 13], [19, 14],
-    [21, 10], [22, 15], [23, 17], [26, 21],
+    [21, 10], [22, 15], [23, 17], [26, 21], [29, 18],
+    [30, 17], [31, 12], [33, 20], [34, 15], [35, 22],
+    [37, 26], [38, 21], [39, 28], [41, 30],
   ];
   return buildChapterDrill("9-number-systems", (i) => {
     const v = Math.floor(i / 5);
@@ -51,7 +53,7 @@ function numberSystems(index: number): ContentItem[] {
         };
       }
       case 3: {
-        const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67];
+        const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109];
         const p = cycle(primes, v);
         return {
           prompt: `Prove that √${p} is irrational.`,
@@ -77,7 +79,7 @@ function numberSystems(index: number): ContentItem[] {
         };
       }
     }
-  });
+  }, 145);
 }
 
 function polynomials9(index: number): ContentItem[] {
@@ -85,13 +87,17 @@ function polynomials9(index: number): ContentItem[] {
     [2, 3], [1, 5], [-2, 4], [3, 7], [-1, 6],
     [4, 9], [-3, 5], [2, 8], [6, 7], [-4, 3],
     [5, 8], [1, 9], [-2, 7], [4, 6], [3, 10],
-    [-5, 2], [6, 9], [7, 8], [2, 11],
+    [-5, 2], [6, 9], [7, 8], [2, 11], [3, 12],
+    [-3, 10], [5, 12], [8, 9], [-6, 4], [2, 13],
+    [7, 11], [-4, 9], [5, 14], [6, 11],
   ];
   const triples: [number, number, number][] = [
     [1, 2, 3], [2, 3, 4], [-1, 2, 5], [1, -2, 4], [3, 4, 5],
     [-2, 3, 6], [2, 5, 7], [1, 6, 8], [-3, 2, 4], [4, 5, 6],
     [1, 3, 9], [2, -3, 5], [-1, 4, 7], [3, 6, 8], [2, 4, 11],
-    [-2, 5, 9], [1, 7, 10], [4, 7, 8], [3, 8, 12],
+    [-2, 5, 9], [1, 7, 10], [4, 7, 8], [3, 8, 12], [2, 3, 7],
+    [3, -2, 5], [-1, 3, 6], [5, 6, 7], [2, 5, 9], [1, -4, 6],
+    [4, 5, 9], [-2, 6, 7], [3, 7, 11], [1, 8, 12],
   ];
   const factor = (root: number) => `(x ${root >= 0 ? "−" : "+"} ${Math.abs(root)})`;
   return buildChapterDrill("9-polynomials", (i) => {
@@ -162,7 +168,7 @@ function polynomials9(index: number): ContentItem[] {
         };
       }
     }
-  });
+  }, 145);
 }
 
 function coordinate9(index: number): ContentItem[] {
@@ -446,7 +452,9 @@ function linesAngles(index: number): ContentItem[] {
           [1, 2, 3], [1, 3, 5], [2, 3, 4], [1, 1, 2], [3, 4, 5],
           [2, 2, 5], [1, 2, 6], [1, 4, 5], [2, 3, 5], [1, 1, 4],
           [1, 2, 2], [2, 4, 6], [1, 3, 6], [2, 5, 8], [1, 5, 6],
-          [3, 5, 7], [1, 4, 10], [2, 6, 7], [2, 3, 7],
+          [3, 5, 7], [1, 4, 10], [2, 6, 7], [2, 3, 7], [4, 5, 6],
+          [3, 4, 6], [4, 6, 7], [3, 8, 9], [5, 6, 8], [2, 7, 9],
+          [4, 7, 10], [5, 8, 9], [3, 10, 11], [7, 8, 9],
         ];
         const [a, b, c] = cycle(ratios, v);
         const total = a + b + c;
@@ -491,8 +499,10 @@ function linesAngles(index: number): ContentItem[] {
         const ratios: [number, number][] = [
           [1, 2], [2, 3], [1, 3], [2, 7], [4, 5],
           [1, 4], [3, 7], [5, 7], [1, 5], [1, 8],
-          [7, 8], [1, 9], [2, 4], [3, 9], [4, 8],
-          [5, 10], [1, 2], [2, 3], [1, 3],
+          [7, 8], [1, 9], [2, 4], [3, 6], [4, 8],
+          [5, 10], [6, 12], [7, 11], [8, 10], [5, 13],
+          [8, 12], [12, 18], [12, 24], [13, 17], [14, 16],
+          [2, 16], [4, 12], [6, 10], [8, 14],
         ];
         const [ra, rb] = cycle(ratios, v);
         const smaller = (180 * ra) / (ra + rb);
@@ -512,7 +522,7 @@ function linesAngles(index: number): ContentItem[] {
         };
       }
     }
-  });
+  }, 145);
 }
 
 export const hardDrill9A: Record<string, ContentItem[]> = {

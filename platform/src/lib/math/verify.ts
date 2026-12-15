@@ -220,7 +220,7 @@ export function verifyItem(item: ContentItem, rawAnswer: string): VerifyResult {
       const unitless = stripEquationPrefix(answer)
         .replace(/,/g, "")
         .replace(
-          /\s*(sq\.?\s*(cm|m|km)|cu\.?\s*(cm|m|km)|degrees?|deg|°|cm|mm|km|kg|units?|marks?)\s*$/i,
+          /\s*(sq\.?\s*(cm|m|km)|cu\.?\s*(cm|m|km)|degrees?|deg|°|°C|K|cm|mm|km|kg|g|mg|m\/s²|m\/s2|m\/s|km\/h|g\/cm³|kg\/m³|g\/mol|mol|mL|L|J|kJ|N|W|kW|Wh|kWh|Pa|Hz|V|A|Ω|ohm|C|T|Wb|units?|marks?|%)\s*$/i,
           "",
         )
         .trim();

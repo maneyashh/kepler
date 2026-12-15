@@ -11,14 +11,16 @@ function triangles9(index: number): ContentItem[] {
     [1, 2, 3], [1, 3, 5], [2, 3, 4], [2, 3, 5], [3, 4, 5],
     [1, 1, 2], [2, 2, 5], [1, 2, 6], [1, 4, 5], [1, 5, 6],
     [3, 5, 7], [2, 5, 8], [1, 3, 6], [1, 3, 8], [2, 6, 7],
-    [1, 4, 10], [2, 4, 6], [1, 1, 4], [3, 7, 8],
+    [1, 4, 10], [2, 4, 6], [1, 1, 4], [3, 7, 8], [4, 5, 6],
+    [3, 4, 6], [2, 3, 7], [4, 6, 7], [3, 8, 9], [5, 6, 8],
+    [2, 7, 9], [4, 7, 10], [5, 8, 9], [3, 10, 11],
   ];
   return buildChapterDrill("9-triangles", (i) => {
     const v = Math.floor(i / 5);
     switch (i % 5) {
       case 0: {
         const x = 18 + (v % 7);
-        const c = 2 + (v % 3);
+        const c = 2 + Math.floor(v / 7);
         const d = 180 - 7 * x - 2 * c;
         const base = 2 * x + c;
         const vertex = 3 * x + d;
@@ -117,7 +119,7 @@ function triangles9(index: number): ContentItem[] {
         };
       }
     }
-  });
+  }, 145);
 }
 
 function quadrilaterals(index: number): ContentItem[] {

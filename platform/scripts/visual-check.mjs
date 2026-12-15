@@ -181,6 +181,14 @@ async function axe(page, name) {
   await shot(page, "07-mind-map");
   await axe(page, "mind-map");
 
+  await page.goto(`${BASE}/app/chapters/10-life-processes/notes`, { waitUntil: "networkidle" });
+  await shot(page, "07b-science-biology-notes");
+  await axe(page, "science-biology-notes");
+
+  await page.goto(`${BASE}/app/chapters/10-light/notes`, { waitUntil: "networkidle" });
+  await shot(page, "07c-science-physics-notes");
+  await axe(page, "science-physics-notes");
+
   await page.goto(`${BASE}/app/practice`, { waitUntil: "networkidle" });
   await shot(page, "08-practice");
   await axe(page, "practice");
@@ -201,6 +209,17 @@ async function axe(page, name) {
     await axe(page, "practice-solution");
   }
 
+  await page.goto(`${BASE}/app/practice?subject=biology`, { waitUntil: "networkidle" });
+  await shot(page, "10b-biology-practice", false);
+
+  await page.goto(`${BASE}/app/practice/run?chapter=10-heredity`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /check answer/i }).waitFor({ timeout: 20000 });
+  await page.getByRole("group", { name: /answer options/i }).getByRole("button").first().click();
+  await page.getByRole("button", { name: /check answer/i }).click();
+  await page.waitForTimeout(600);
+  await shot(page, "10c-biology-feedback", false);
+  await axe(page, "biology-feedback");
+
   await page.goto(`${BASE}/app/practice/paper`, { waitUntil: "networkidle" });
   await shot(page, "11-paper-catalog");
   await axe(page, "paper-catalog");
@@ -209,6 +228,10 @@ async function axe(page, name) {
   if (await startPaper.count()) {
     await startPaper.click();
     await page.waitForSelector("text=Reading time", { timeout: 20000 });
+    const mathsCover = await page.locator("article").first().innerText();
+    if (!mathsCover.includes("MATHEMATICS") || !mathsCover.includes("Code No. 041")) {
+      throw new Error("Maths paper cover lost MATHEMATICS / Code No. 041");
+    }
     await shot(page, "12-paper-reading", false);
     await axe(page, "paper-reading");
   }
@@ -222,6 +245,16 @@ async function axe(page, name) {
     await shot(page, "12b-master-reading", false);
     await axe(page, "master-reading");
   }
+
+  // Science paper: same timed envelope, 39-question three-subject blueprint.
+  await page.goto(`${BASE}/app/practice/paper/10-science-1`, { waitUntil: "networkidle" });
+  await page.waitForSelector("text=Reading time", { timeout: 20000 });
+  const scienceCover = await page.locator("article").first().innerText();
+  if (!scienceCover.includes("SCIENCE") || !scienceCover.includes("Code No. 086")) {
+    throw new Error("Science paper cover lost SCIENCE / Code No. 086");
+  }
+  await shot(page, "12c-science-paper-reading", false);
+  await axe(page, "science-paper-reading");
 
   await page.goto(`${BASE}/app/progress`, { waitUntil: "networkidle" });
   await shot(page, "13-progress");

@@ -17,7 +17,8 @@ import { Pip } from "./pip";
 import { useSettings } from "./settings-provider";
 import { cn } from "@/lib/utils";
 import { DataTableView, MathDiagram } from "./math-diagram";
-import type { DataTable, DiagramName } from "@/content";
+import { ScienceFigure } from "./science-figure";
+import type { DataTable, DiagramName, ScienceDiagramName } from "@/content";
 
 type PaperItem = {
   id: string;
@@ -26,6 +27,7 @@ type PaperItem = {
   marks: number;
   chapterTitle: string;
   diagram: DiagramName | null;
+  scienceDiagram?: ScienceDiagramName | null;
   table: DataTable | null;
 };
 
@@ -39,6 +41,7 @@ type PaperSection = {
 type Paper = {
   id: string;
   grade: number;
+  subject: "maths" | "science";
   title: string;
   subtitle: string;
   totalMarks: number;
@@ -71,6 +74,7 @@ type MarkingRow = {
   solution: string;
   chapterTitle: string;
   diagram: DiagramName | null;
+  scienceDiagram?: ScienceDiagramName | null;
   table: DataTable | null;
 };
 
@@ -395,6 +399,7 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
                   {row.chapterTitle}
                 </p>
                 {row.diagram && <MathDiagram name={row.diagram} className="mt-3 max-w-[300px] text-mute" />}
+                {row.scienceDiagram && <ScienceFigure name={row.scienceDiagram} className="mt-3" />}
                 {row.table && <DataTableView table={row.table} />}
                 <div className="mt-3 rounded-lg border border-mint/25 bg-mint/6 p-3">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-mint">Answer</p>
@@ -491,7 +496,9 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
         <header className="border-b-2 border-black pb-4">
           <div className="flex items-start justify-between text-[11px]">
             <p className="tracking-[0.12em]">Series: KEPLER/1</p>
-            <p className="tracking-[0.12em]">Code No. 041</p>
+            <p className="tracking-[0.12em]">
+              Code No. {paper.subject === "science" ? "086" : "041"}
+            </p>
           </div>
           <div className="mt-3 flex items-end justify-between gap-4 text-[11px]">
             <div className="space-y-3">
@@ -504,8 +511,13 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
           </div>
           <div className="mt-5 text-center">
             <p className="text-[10px] tracking-[0.25em]">KEPLER · CBSE-PATTERN PRACTICE PAPER</p>
-            <h1 className="mt-1 font-display text-2xl font-bold tracking-wide">MATHEMATICS</h1>
-            <p className="mt-1 text-sm">Class {paper.grade} — Standard (041)</p>
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-wide">
+              {paper.subject === "science" ? "SCIENCE" : "MATHEMATICS"}
+            </h1>
+            <p className="mt-1 text-sm">
+              Class {paper.grade} —{" "}
+              {paper.subject === "science" ? "Science (086)" : "Standard (041)"}
+            </p>
             <p className="mt-1 text-sm">
               Time allowed: 3 hours + 15 minutes reading · Maximum Marks: {paper.totalMarks}
             </p>
@@ -559,6 +571,9 @@ export function PaperRunner({ paperId, paperTitle }: { paperId: string; paperTit
                               name={item.diagram}
                               className="mt-2 max-w-[320px] text-black"
                             />
+                          )}
+                          {item.scienceDiagram && (
+                            <ScienceFigure name={item.scienceDiagram} className="mt-2 text-black" />
                           )}
                           {item.table && <DataTableView table={item.table} variant="paper" />}
                           {section.name === "Section A" && item.options ? (

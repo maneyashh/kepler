@@ -1,4 +1,5 @@
 import {
+  chapterSubject,
   chaptersForGrade,
   getChapter,
   getItem,
@@ -6,6 +7,8 @@ import {
   type DataTable,
   type DiagramName,
   type Grade,
+  type ScienceDiagramName,
+  type Subject,
 } from "@/content";
 import { studyByChapter, type ChapterStudy } from "@/content/study";
 
@@ -40,10 +43,16 @@ const WEIGHTAGE: Record<string, number> = {
 };
 
 export function chapterWeightage(chapterId: string) {
-  return WEIGHTAGE[chapterId] ?? 5;
+  const chapter = getChapter(chapterId);
+  return chapter?.weightage ?? WEIGHTAGE[chapterId] ?? 5;
 }
 
-/** A hard session is deliberately focused: ten written board-level questions. */
+export function chapterSubjectOf(chapterId: string): Subject {
+  const chapter = getChapter(chapterId);
+  return chapter ? chapterSubject(chapter) : "maths";
+}
+
+/** A hard session is deliberately focused: ten board-level questions. */
 export function recommendedPracticeCount() {
   return 10;
 }
@@ -74,8 +83,10 @@ export type PracticeItem = {
   marks: number;
   topic: string;
   chapterTitle: string;
+  subject: Subject;
   boardStyle: boolean;
   diagram: DiagramName | null;
+  scienceDiagram: ScienceDiagramName | null;
   table: DataTable | null;
 };
 
@@ -96,7 +107,12 @@ function marksOf(item: ContentItem) {
   return 2;
 }
 
-function toPracticeItem(item: ContentItem, topic: string, chapterTitle: string): PracticeItem {
+function toPracticeItem(
+  item: ContentItem,
+  topic: string,
+  chapterTitle: string,
+  subject: Subject,
+): PracticeItem {
   return {
     id: item.id,
     type: item.type,
@@ -111,8 +127,10 @@ function toPracticeItem(item: ContentItem, topic: string, chapterTitle: string):
     marks: marksOf(item),
     topic,
     chapterTitle,
-    boardStyle: /cbse|board|pyq|prelim|exemplar/i.test(item.source ?? "") || item.id.includes("-bp"),
+    subject,
+    boardStyle: isBoardStyle(item),
     diagram: item.diagram ?? null,
+    scienceDiagram: item.scienceDiagram ?? null,
     table: item.table ?? null,
   };
 }
@@ -121,14 +139,43 @@ export function isBoardStyle(item: ContentItem) {
   return /cbse|board|pyq|prelim|exemplar/i.test(item.source ?? "") || item.id.includes("-bp");
 }
 
-/** Practice is written-answer only, and only hard board-level work. */
-export function isHardPracticeItem(item: ContentItem) {
+/**
+ * Maths practice is written-answer only. Science practice follows the subject:
+ * biology is MCQ-only, chemistry mixes objective and written work, and physics
+ * is numerical or quantitative throughout.
+ */
+export function isPracticeItem(item: ContentItem, subject: Subject = "maths") {
+  if (subject === "biology") {
+    return (
+      item.type === "mcq" &&
+      item.id.includes("-sci-") &&
+      (item.options?.length ?? 0) >= 2
+    );
+  }
+  if (subject === "physics") {
+    return (
+      item.id.includes("-sci-") &&
+      (item.type === "numeric" || item.type === "expression" || item.type === "worked") &&
+      item.difficulty >= 3
+    );
+  }
+  if (subject === "chemistry") {
+    return (
+      item.id.includes("-sci-") &&
+      ((item.type === "mcq" && (item.options?.length ?? 0) >= 2) ||
+        ((item.type === "numeric" || item.type === "worked") && item.difficulty >= 3))
+    );
+  }
   return item.type === "worked" && marksOf(item) >= 3 && item.difficulty >= 3;
 }
 
+/** Backwards-compatible alias for the maths-only callers. */
+export function isHardPracticeItem(item: ContentItem) {
+  return isPracticeItem(item, "maths");
+}
+
 /**
- * A practice session is every hard written-answer question for the chapter,
- * shuffled. No MCQ, no one-mark filler, no easy warm-up.
+ * A practice session is every eligible question for the chapter, shuffled.
  *
  * When `seenAt` is supplied, questions the student has not met yet come first,
  * then the ones they met longest ago. A new set therefore keeps serving fresh
@@ -142,10 +189,11 @@ export function getChapterPracticeItems(
 ) {
   const chapter = getChapter(chapterId);
   if (!chapter) return [];
+  const subject = chapterSubject(chapter);
 
   const pool = chapter.concepts.flatMap((concept) =>
     concept.items
-      .filter(isHardPracticeItem)
+      .filter((item) => isPracticeItem(item, subject))
       .map((item) => ({
         item,
         topic: concept.title,
@@ -168,23 +216,34 @@ export function getChapterPracticeItems(
   const limit = count ? Math.min(count, pool.length) : pool.length;
   return pool
     .slice(0, limit)
-    .map(({ item, topic, chapterTitle }) => toPracticeItem(item, topic, chapterTitle));
+    .map(({ item, topic, chapterTitle }) => toPracticeItem(item, topic, chapterTitle, subject));
 }
 
 export function chapterPracticeStats(chapterId: string) {
   const chapter = getChapter(chapterId);
   if (!chapter) {
-    return { total: 0, hard: 0, three: 0, four: 0, five: 0, mcq: 0, concepts: 0 };
+    return {
+      total: 0,
+      hard: 0,
+      three: 0,
+      four: 0,
+      five: 0,
+      mcq: 0,
+      written: 0,
+      concepts: 0,
+    };
   }
+  const subject = chapterSubject(chapter);
   const items = chapter.concepts.flatMap((concept) => concept.items);
-  const hard = items.filter(isHardPracticeItem);
+  const practice = items.filter((item) => isPracticeItem(item, subject));
   return {
-    total: hard.length,
-    hard: hard.length,
-    three: hard.filter((item) => marksOf(item) === 3).length,
-    four: hard.filter((item) => marksOf(item) === 4).length,
-    five: hard.filter((item) => marksOf(item) === 5).length,
-    mcq: items.filter((item) => item.type === "mcq").length,
+    total: practice.length,
+    hard: practice.length,
+    three: practice.filter((item) => marksOf(item) === 3).length,
+    four: practice.filter((item) => marksOf(item) === 4).length,
+    five: practice.filter((item) => marksOf(item) === 5).length,
+    mcq: practice.filter((item) => item.type === "mcq").length,
+    written: practice.filter((item) => item.type !== "mcq").length,
     concepts: chapter.concepts.length,
   };
 }
