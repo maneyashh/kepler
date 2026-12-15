@@ -11,7 +11,7 @@ export default async function SignupPage() {
   return (
     <AuthShell
       title="Start with one concept"
-      subtitle="Class 9 or 10, CBSE Maths. A guardian confirms the account because you are under 18."
+      subtitle="Class 9 or 10, CBSE Maths and Science. A guardian confirms the account because you are under 18."
     >
       <AuthForm mode="signup" />
     </AuthShell>

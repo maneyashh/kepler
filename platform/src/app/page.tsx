@@ -54,7 +54,7 @@ export default function LandingPage() {
         </svg>
         <section className="relative mx-auto max-w-shell px-5 pb-16 pt-20">
           <p className="eyebrow" style={{ color: "#64D2FF" }}>
-            CBSE Maths · Class 9 &amp; 10 · Standard 041
+            CBSE Maths &amp; Science · Class 9 &amp; 10 · 041 + 086
           </p>
           <h1
             className="mt-4 font-display text-[clamp(2.8rem,7vw,5rem)] font-bold leading-[1.02]"
@@ -65,9 +65,9 @@ export default function LandingPage() {
             <span style={{ color: "#F2C66D" }}>its own orbit.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-mute">
-            Plain-language notes, a mind map and formula sheet for every chapter, then an
-            auto-marked concept check. Practise the chapter with fresh board-style questions or sit
-            a full timed paper. One class, locked to your account.
+            Plain-language notes, a mind map and formula sheet for every chapter, labelled Science
+            diagrams, then an auto-marked concept check. Practise with fresh board-style questions
+            or sit a full timed paper. One class, locked to your account.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/signup" className="btn-primary px-6 py-3 text-base">
@@ -96,7 +96,7 @@ export default function LandingPage() {
               [
                 "Chapters",
                 "Notes → mind map → concept check",
-                "Plain-language notes, a formula sheet and one visual mind map per chapter, then an auto-marked check at the end.",
+                "Plain-language notes, a formula sheet, one visual mind map and labelled Science diagrams per chapter, then an auto-marked check at the end.",
               ],
               [
                 "Practice",
@@ -106,7 +106,7 @@ export default function LandingPage() {
               [
                 "Sample papers",
                 "Solve like the real exam",
-                "15 minutes of reading time, then 3 hours of writing. Answers autosave; the paper is collected at the deadline.",
+                "15 minutes of reading time, then 3 hours of writing. Maths 38-question papers, Science 39-question papers. Answers autosave; the paper is collected at the deadline.",
               ],
             ].map(([tag, title, body]) => (
               <div key={tag} className="panel p-6">

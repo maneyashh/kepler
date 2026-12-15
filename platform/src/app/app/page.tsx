@@ -145,7 +145,7 @@ export default async function TodayPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="eyebrow">
-            {greeting()} · Class {grade} · Standard 041
+            {greeting()} · Class {grade}
           </p>
           <p className="mt-1 text-sm text-mute">
             {firstName}, this page is deliberately quiet. Three useful things, no queue.

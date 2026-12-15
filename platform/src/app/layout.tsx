@@ -7,9 +7,9 @@ import "./globals.css";
 import { SettingsProvider } from "@/components/settings-provider";
 
 export const metadata: Metadata = {
-  title: "Kepler — CBSE Maths, Class 9 & 10",
+  title: "Kepler — CBSE Maths & Science, Class 9 & 10",
   description:
-    "Find the exact maths concept you are stuck on, learn it by solving, and prove it stuck. CBSE Class 9 and Class 10.",
+    "Learn CBSE Class 9 and Class 10 Maths and Science with clear notes, labelled diagrams, hard practice and full timed board-pattern papers.",
 };
 
 export const viewport: Viewport = {

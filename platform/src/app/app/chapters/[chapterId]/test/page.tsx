@@ -48,7 +48,7 @@ export default async function ChapterTestPage({
         chapterTitle={chapter.title}
         questions={questions}
         heading={`${chapter.title} full check`}
-        intro="Work through every question. The engine checks the mathematics, and the explanation appears after each answer."
+        intro="Work through every question. The engine checks each answer, and the explanation appears after every response."
       />
     </div>
   );
