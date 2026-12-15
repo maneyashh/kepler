@@ -159,19 +159,25 @@ export default async function TodayPage() {
       </header>
 
       <section className="panel relative overflow-hidden p-7 sm:p-10">
-        <div className="pointer-events-none absolute -right-10 -top-12 opacity-40">
-          <Pip size={200} mood="calm" />
-        </div>
-        <div className="relative max-w-xl">
-          <Feather size={22} className="text-sun" />
-          <blockquote className="mt-4">
-            <p className="font-display text-3xl font-bold leading-snug tracking-tight sm:text-4xl">
-              “{quote.text}”
-            </p>
-            <footer className="mt-4 text-sm font-semibold uppercase tracking-[0.14em] text-faint">
-              {quote.by}
-            </footer>
-          </blockquote>
+        <div className="relative flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0 max-w-xl flex-1">
+            <Feather size={22} className="text-sun" />
+            <blockquote className="mt-4">
+              <p className="font-display text-3xl font-bold leading-snug tracking-tight sm:text-4xl">
+                “{quote.text}”
+              </p>
+              <footer className="mt-4 text-sm font-semibold uppercase tracking-[0.14em] text-faint">
+                {quote.by}
+              </footer>
+            </blockquote>
+          </div>
+          <div className="-mb-4 -mr-2 flex shrink-0 justify-end sm:m-0 sm:justify-center">
+            <Pip
+              size={190}
+              mood="calm"
+              className="h-[112px] w-[112px] sm:h-[150px] sm:w-[150px] lg:h-[190px] lg:w-[190px]"
+            />
+          </div>
         </div>
       </section>
 
