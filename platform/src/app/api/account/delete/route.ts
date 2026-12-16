@@ -49,6 +49,7 @@ export async function POST(request: Request) {
       db.delete(schema.events).where(eq(schema.events.userId, user.id)),
       rateLimitClear(rateKey("login-email", user.email)),
       rateLimitClear(rateKey("delete-account", user.id)),
+      rateLimitClear(rateKey("password-change", user.id)),
     ]);
     await db.delete(schema.users).where(eq(schema.users.id, user.id));
     await destroySession();
