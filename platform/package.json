@@ -11,6 +11,9 @@
     "start": "next start -p 3100",
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:backup": "node scripts/backup.mjs",
+    "db:backup:verify": "node scripts/backup.mjs --verify",
+    "db:restore": "node scripts/restore-backup.mjs",
     "smoke": "node scripts/smoke.mjs",
     "visual": "node scripts/visual-check.mjs",
     "seed": "node scripts/seed-demo.mjs"

@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { db, ready, schema } from "@/lib/db";
 import { newId } from "@/lib/utils";
 
@@ -48,6 +48,11 @@ export async function createSession(userId: string) {
   await ready();
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  await db
+    .delete(schema.authSessions)
+    .where(
+      and(eq(schema.authSessions.userId, userId), lt(schema.authSessions.expiresAt, new Date())),
+    );
   await db.insert(schema.authSessions).values({
     id: newId("sess"),
     userId,

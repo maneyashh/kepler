@@ -41,6 +41,7 @@ async function request(jar, path, options = {}) {
   const headers = { ...(options.headers ?? {}) };
   if (jar && jar.header()) headers.cookie = jar.header();
   if (options.body && !headers["content-type"]) headers["content-type"] = "application/json";
+  headers["x-forwarded-for"] = clientIp;
   const response = await fetch(`${BASE}${path}`, { ...options, headers, redirect: "manual" });
   if (jar) jar.absorb(response);
   return response;
@@ -58,6 +59,7 @@ async function json(response) {
 const jar = makeJar();
 const email = `smoke.${Date.now()}@kepler.test`;
 const password = "kepler-test-123";
+const clientIp = `smoke-${Date.now()}`;
 
 console.log(`\nKepler smoke test → ${BASE}\n`);
 
@@ -105,6 +107,10 @@ console.log(`\nKepler smoke test → ${BASE}\n`);
   const body = await json(response);
   check("signup succeeds", response.status === 200 && body.ok === true, JSON.stringify(body));
   check("session cookie issued", jar.header().includes("kepler_session"), jar.header().slice(0, 40));
+  if (!jar.header().includes("kepler_session")) {
+    console.error("\nSignup did not issue a session; stopping to avoid cascading failures.");
+    process.exit(1);
+  }
 }
 
 // 4. Settings before onboarding
@@ -635,13 +641,97 @@ let paperQuestions = [];
   check("progress has no review scheduling", !/next review|due now|review queue/i.test(html));
 }
 
-// 15. Sign out
+// 15. Account page, export and deletion controls
+{
+  const page = await request(jar, "/app/account");
+  const html = await page.text();
+  check("account page renders", page.status === 200, `status ${page.status}`);
+  check(
+    "account page offers export and deletion",
+    html.includes("Export my data") && html.includes("Remove my account"),
+  );
+
+  const exported = await request(jar, "/api/account/export");
+  const disposition = exported.headers.get("content-disposition") ?? "";
+  const body = await json(exported);
+  check("account export downloads", exported.status === 200 && disposition.includes("attachment"));
+  check("account export is fresh and uncached", exported.headers.get("cache-control") === "no-store");
+  check(
+    "account export carries the student profile and learning data",
+    body.format === "kepler-account-export" &&
+      body.account?.email === email &&
+      Array.isArray(body.answers) &&
+      Array.isArray(body.activity),
+  );
+  check("account export never includes the password hash", !JSON.stringify(body).includes("passwordHash"));
+}
+
+// 16. Login rate limiting
+{
+  const limitedEmail = `ratelimit.${Date.now()}@kepler.test`;
+  let firstStatus = 0;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const response = await request(null, "/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: limitedEmail, password: "wrong-password" }),
+    });
+    if (attempt === 0) firstStatus = response.status;
+  }
+  const blocked = await request(null, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email: limitedEmail, password: "wrong-password" }),
+  });
+  const blockedBody = await json(blocked);
+  check("failed logins are rejected", firstStatus === 401, `status ${firstStatus}`);
+  check(
+    "repeated failed logins are rate limited",
+    blocked.status === 429 && Boolean(blocked.headers.get("retry-after")),
+    `status ${blocked.status}`,
+  );
+  check("rate limit message is generic", /too many/i.test(blockedBody.error ?? ""));
+}
+
+// 17. Sign out
 {
   const response = await request(jar, "/api/auth/logout", { method: "POST" });
   check("logout succeeds", response.status === 200);
   const after = await request(jar, "/app");
   check("signed-out /app redirects after logout", after.status >= 300 && after.status < 400);
 }
+
+// 18. Account deletion removes the user and their data
+{
+  const relogin = await request(jar, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  check("deleted-account test can sign back in", relogin.status === 200, `status ${relogin.status}`);
+
+  const wrong = await request(jar, "/api/account/delete", {
+    method: "POST",
+    body: JSON.stringify({ password: "not-the-password", confirmation: "DELETE" }),
+  });
+  check("account deletion rejects a wrong password", wrong.status === 401, `status ${wrong.status}`);
+
+  const removed = await request(jar, "/api/account/delete", {
+    method: "POST",
+    body: JSON.stringify({ password, confirmation: "DELETE" }),
+  });
+  check("account deletion succeeds", removed.status === 200, `status ${removed.status}`);
+
+  const after = await request(jar, "/app");
+  check("deleted account loses access", after.status >= 300 && after.status < 400);
+
+  const exportAfter = await request(jar, "/api/account/export");
+  check("deleted account has no export", exportAfter.status === 401, `status ${exportAfter.status}`);
+
+  const loginAfter = await request(null, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  check("deleted account cannot sign in", loginAfter.status === 401, `status ${loginAfter.status}`);
+}
+
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failures.length) {

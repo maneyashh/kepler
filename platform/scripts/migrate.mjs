@@ -46,7 +46,13 @@ const migrations = readdirSync(MIGRATIONS_DIR)
       .filter(Boolean),
   }));
 
-const databaseUrl = process.env.DATABASE_URL?.trim();
+// Migrations need DDL rights. Prefer the admin URL when the runtime URL points
+// at a scoped read/write role.
+const databaseUrl = (
+  process.env.DATABASE_URL_ADMIN ??
+  process.env.DATABASE_URL_UNPOOLED ??
+  process.env.DATABASE_URL
+)?.trim();
 
 async function migrateNeon(url) {
   const sql = neon(url);
@@ -108,7 +114,9 @@ async function migrateLocal() {
   }
 }
 
-if (!databaseUrl) {
+if (process.argv.includes("--local")) {
+  await migrateLocal();
+} else if (!databaseUrl) {
   await migrateLocal();
 } else if (!/^postgres(ql)?:\/\//i.test(databaseUrl)) {
   console.error("DATABASE_URL must start with postgres:// or postgresql://");

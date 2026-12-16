@@ -3,6 +3,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, ready, schema } from "@/lib/db";
 import { createSession, hashPassword } from "@/lib/auth";
+import { clientKey, rateLimitHit } from "@/lib/rate-limit";
 import { newId } from "@/lib/utils";
 
 const schemaBody = z.object({
@@ -17,9 +18,21 @@ const schemaBody = z.object({
   consent: z.literal(true),
 });
 
+const SIGNUP_LIMIT = 60;
+const SIGNUP_WINDOW_SECONDS = 60 * 60;
+
 export async function POST(request: Request) {
   try {
     const body = schemaBody.parse(await request.json());
+
+    const gate = await rateLimitHit(clientKey(request, "signup"), SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS);
+    if (!gate.allowed) {
+      return NextResponse.json(
+        { error: "Too many accounts created from this connection. Try again later." },
+        { status: 429, headers: { "Retry-After": String(gate.retryAfterSeconds) } },
+      );
+    }
+
     await ready();
 
     const existing = await db

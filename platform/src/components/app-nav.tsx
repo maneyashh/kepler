@@ -10,6 +10,7 @@ import {
   Dumbbell,
   Settings2,
   TrendingUp,
+  UserRound,
 } from "lucide-react";
 import { AccessPanel } from "./access-panel";
 import { Logo } from "./logo";
@@ -101,6 +102,14 @@ export function AppNav({
                     <p className="truncate text-sm font-bold text-ink">{user.name}</p>
                     <p className="truncate text-xs text-faint">{user.email}</p>
                   </div>
+                  <Link
+                    href="/app/account"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-mute transition hover:bg-raise hover:text-ink"
+                  >
+                    <UserRound size={15} /> Account &amp; data
+                  </Link>
                   <button
                     type="button"
                     role="menuitem"

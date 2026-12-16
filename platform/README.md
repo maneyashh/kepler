@@ -118,7 +118,9 @@ Locally, data lives in `platform/data/pg` (embedded PGlite) unless `DATABASE_URL
 
 ### Hosted database (Neon)
 
-For a deployed pilot, set `DATABASE_URL` to a hosted Postgres URL (Neon's pooled TLS connection string). `src/lib/db` switches to Neon's HTTP driver automatically; without `DATABASE_URL` it keeps using local PGlite. Copy `.env.example` to `.env.local` for local commands, or add `DATABASE_URL` in Vercel's project environment variables.
+For a deployed pilot, set `DATABASE_URL` to a hosted Postgres URL such as Neon's pooled TLS connection string, using a scoped read/write role rather than the database owner. `src/lib/db` switches to Neon's HTTP driver automatically; without `DATABASE_URL` it keeps using local PGlite. Copy `.env.example` to `.env.local` for local commands, or add `DATABASE_URL` in Vercel's project environment variables.
+
+Keep an admin connection string in `DATABASE_URL_ADMIN` (or Neon's `DATABASE_URL_UNPOOLED`) for schema changes only. `npm run db:migrate` prefers `DATABASE_URL_ADMIN`, then `DATABASE_URL_UNPOOLED`, then `DATABASE_URL`.
 
 Apply schema migrations once before the first deploy (and after adding a new file in `drizzle/`):
 
@@ -144,6 +146,7 @@ Migrations are plain SQL split with `--> statement-breakpoint`, tracked in `sche
 | `/app/practice/paper` | Maths and Science paper catalogue with the timer explainer |
 | `/app/practice/paper/[paperId]` | Timed paper: reading lock, writing countdown, autosave, marking scheme |
 | `/app/progress` | Coverage, accuracy, practice pace, consistency, heatmap and per-chapter insight |
+| `/app/account` | Profile, guardian consent status, JSON data export and permanent account deletion |
 
 ---
 
@@ -158,7 +161,8 @@ src/
       practice/              chapter practice + timed papers
       progress/              activity, readiness, heatmap
     api/
-      auth/                  signup, login, logout
+      auth/                  signup, login, logout (Postgres-backed rate limits)
+      account/               data export and permanent account deletion
       onboarding, settings
       practice               random chapter set selection
       quiz/answer            auto-marked MCQ attempt
@@ -192,9 +196,12 @@ src/
     math/verify.ts           deterministic maths answer equivalence
     db/                      PGlite (local) / Neon Postgres (production) + Drizzle, lazy singleton
     auth.ts                  scrypt hashing, httpOnly sessions
+    rate-limit.ts            Postgres-backed, hashed per-IP and per-account buckets
     content-audit.ts         subject-aware integrity gate
 scripts/
-  smoke.mjs                  121 end-to-end API checks
+  smoke.mjs                  136 end-to-end API checks
+  backup.mjs                 encrypted off-platform backup + verification
+  restore-backup.mjs         conflict-safe restore into a migrated database
   visual-check.mjs           screenshots, overflow, axe (Maths and Science pages)
   seed-demo.mjs              demo account + evidence
 ```
@@ -282,12 +289,54 @@ single-action chapter rows, timed reveal/claim events, auto-marked concept check
 rejection, every core page, Maths and Science notes content, the paper catalogue, both paper
 blueprints, the full paper lifecycle (reading window, writing window, autosave, submit, hidden
 after submission), long-form paper quality checks (multi-part stems and board-problem provenance),
-the Kepler Master Paper lifecycle, the Science paper lifecycle, the marking scheme and progress
-pace analytics.
+the Kepler Master Paper lifecycle, the Science paper lifecycle, the marking scheme, progress pace
+analytics, account export, login rate limiting and permanent account deletion. The suite removes
+the account it creates, so it leaves no test student behind.
 
 `/api/health` returns the content audit: duplicates, missing hints or solutions, maths canonical
 answers that do not verify, Science MCQ option integrity, bad chapter/concept links and unknown
 prerequisites. A red audit is a failing product.
+
+---
+
+## Data rights, rate limits and backups
+
+`/app/account` gives a signed-in student two controls they should always have:
+
+- **Export** downloads a fresh JSON file containing the profile, settings, guardian consent record,
+  mastery estimates, practice runs, answers, paper attempts and activity trail. The route is
+  `Cache-Control: no-store`, so a shared browser or proxy cannot serve a stale copy.
+- **Delete** verifies the password, rate-limits guesses, then removes the user and their data.
+  Sessions, settings, consent, mastery, runs, answers, paper attempts and events cascade from the
+  user row; `events` also has a real `ON DELETE CASCADE` foreign key now.
+
+Login, signup and deletion use Postgres-backed buckets rather than in-memory counters, so limits
+survive serverless instances. Bucket keys are SHA-256 hashes of the IP or email, not raw values.
+A successful login clears that account's failed-login counter. A missing account still pays the
+scrypt cost, so response timing does not reveal which emails exist. The app also sets
+`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and
+`Cross-Origin-Opener-Policy`; production builds add HSTS.
+
+Encrypted backups are off-platform copies, not replacements for Neon's point-in-time restore:
+
+```bash
+# Set KEPLER_BACKUP_KEY in .env.local or the environment first (16+ characters).
+npm run db:backup
+npm run db:backup:verify -- backups/kepler-YYYYMMDD-HHMMSS.json.enc
+node scripts/restore-backup.mjs backups/kepler-YYYYMMDD-HHMMSS.json.enc --confirm
+```
+
+Add `--local` to `restore-backup.mjs` (after `npm run db:migrate -- --local`) to rehearse a
+restore against the local PGlite database instead of production.
+
+Backups use AES-256-GCM with a scrypt-derived key, are written to the gitignored `backups/`
+directory and are never uploaded by the app. The read-only `BACKUP_DATABASE_URL` role is used when
+present; it can `SELECT` but cannot insert, update or delete. Restore runs after `npm run
+db:migrate`, inserts only missing rows and never overwrites current data.
+
+`.github/workflows/backup.yml` runs the same encrypted backup daily and keeps 30-day artifacts.
+Add `KEPLER_BACKUP_DATABASE_URL` (the read-only URL) and `KEPLER_BACKUP_KEY` as repository
+secrets. The workflow does not print either value.
 
 ---
 
@@ -298,12 +347,15 @@ prerequisites. A red audit is a failing product.
   safe behind a multi-instance serverless deployment.
 - With `DATABASE_URL`, `lib/db` uses Neon's serverless HTTP driver (TLS handled by Neon). Set
   `DATABASE_URL` in the host's environment variables — never commit it or prefix it with
-  `NEXT_PUBLIC_`. Use least-privilege runtime credentials and run `npm run db:migrate` with
-  migration credentials before deploying. Keep PGlite as the zero-config local fallback.
+  `NEXT_PUBLIC_`. Runtime credentials should be a scoped read/write role; keep the owner URL in
+  `DATABASE_URL_ADMIN` or `DATABASE_URL_UNPOOLED` and run `npm run db:migrate` with it before
+  deploying. Keep PGlite as the zero-config local fallback.
 - The schema and engine stay driver-agnostic; new schema changes go in `drizzle/` as numbered `.sql`
   files using `--> statement-breakpoint` between statements.
-- Sessions are scrypt-hashed passwords plus httpOnly cookies. Before public launch add rate
-  limiting, email verification, password reset, guardian-consent verification and audit logging.
+- Passwords are scrypt-hashed and sessions are httpOnly cookies. Rate limiting, account export and
+  deletion, encrypted backups and cascade cleanup are implemented. Before a public launch with real
+  minors, still add email verification, password reset, verifiable guardian consent and audit
+  logging.
 - Content is authored in-repo and reviewed. Do not generate items at runtime; add them to
   `src/content/*.ts` and let the audit prove every canonical answer.
 
@@ -322,8 +374,11 @@ prerequisites. A red audit is a failing product.
 
 ## Next, in priority order
 
-1. Add construction- and proof-step practice items that symbolic checking cannot cover, plus more
+1. Email verification, password reset and verifiable guardian consent. These need an email
+   provider/domain or a school consent process; the data model already records consent.
+2. Deploy the hardened build to Vercel with the scoped runtime URL, then add the backup workflow
+   secrets.
+3. Authoring pass for Hindi/Hinglish explanations.
+4. Parent-shareable progress summary that still requires no teacher account.
+5. Add construction- and proof-step practice items that symbolic checking cannot cover, plus more
    multi-chapter synthesis problems in the Master Paper register.
-2. Authoring pass for Hindi/Hinglish explanations.
-3. Parent-shareable progress summary that still requires no teacher account.
-4. Postgres deployment, rate limiting and consent retention before any public cohort.

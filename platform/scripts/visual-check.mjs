@@ -11,10 +11,11 @@ mkdirSync(OUT, { recursive: true });
 
 const email = `visual.${Date.now()}@kepler.test`;
 const password = "kepler-visual-123";
+const clientIp = `visual-${Date.now()}`;
 
 const signup = await fetch(`${BASE}/api/auth/signup`, {
   method: "POST",
-  headers: { "content-type": "application/json" },
+  headers: { "content-type": "application/json", "x-forwarded-for": clientIp },
   body: JSON.stringify({
     name: "Aarav Sharma",
     email,
@@ -260,6 +261,10 @@ async function axe(page, name) {
   await shot(page, "13-progress");
   await axe(page, "progress");
 
+  await page.goto(`${BASE}/app/account`, { waitUntil: "networkidle" });
+  await shot(page, "13b-account");
+  await axe(page, "account");
+
   // Accessibility preferences: high contrast + dyslexia + large text.
   await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /reading and access/i }).click();
@@ -302,6 +307,15 @@ async function axe(page, name) {
 }
 
 await browser.close();
+
+// Remove the throwaway visual account and its data.
+{
+  const removed = await api("/api/account/delete", {
+    password,
+    confirmation: "DELETE",
+  });
+  console.log(removed.ok ? "visual test account removed" : "visual test account could not be removed");
+}
 
 console.log(`\nScreenshots in ${OUT}`);
 if (errors.length) {

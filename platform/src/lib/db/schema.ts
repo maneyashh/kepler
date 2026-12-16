@@ -120,7 +120,7 @@ export const paperAttempts = pgTable("paper_attempts", {
 
 export const events = pgTable("events", {
   id: text("id").primaryKey(),
-  userId: text("user_id"),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
   type: text("type").notNull(),
   meta: jsonb("meta").$type<Record<string, unknown>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
