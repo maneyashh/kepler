@@ -11,4 +11,5 @@ next-env.d.ts
 .DS_Store
 playwright-report
 test-results
+*.log
 server-*.log
