@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
     },
   },
   serverExternalPackages: ["@electric-sql/pglite"],
+  outputFileTracingIncludes: {
+    "/*": ["./drizzle/**/*.sql"],
+  },
 };
 
 export default nextConfig;

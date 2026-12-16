@@ -114,7 +114,19 @@ That creates `demo@kepler.test` / `kepler-demo-2026`, onboards it as a Class 10 
 believable trail across several chapters, including real practice timings and one deliberately weak
 chapter. Use `RESEED=1 npm run seed` to add another round of evidence.
 
-Data lives in `platform/data/pg` (embedded Postgres). Delete that folder to start clean.
+Locally, data lives in `platform/data/pg` (embedded PGlite) unless `DATABASE_URL` is set. Delete that folder to start clean.
+
+### Hosted database (Neon)
+
+For a deployed pilot, set `DATABASE_URL` to a hosted Postgres URL (Neon's pooled TLS connection string). `src/lib/db` switches to Neon's HTTP driver automatically; without `DATABASE_URL` it keeps using local PGlite. Copy `.env.example` to `.env.local` for local commands, or add `DATABASE_URL` in Vercel's project environment variables.
+
+Apply schema migrations once before the first deploy (and after adding a new file in `drizzle/`):
+
+```bash
+npm run db:migrate
+```
+
+Migrations are plain SQL split with `--> statement-breakpoint`, tracked in `schema_migrations`. Production requests never run DDL; local PGlite applies pending migrations on first use.
 
 ---
 
@@ -178,7 +190,7 @@ src/
     study.ts                 subject-aware practice selection, weightage, quiz selection, formula of the day
     papers.ts                Maths and Science paper blueprints, deterministic builders, marking scheme
     math/verify.ts           deterministic maths answer equivalence
-    db/                      PGlite + Drizzle, lazy singleton
+    db/                      PGlite (local) / Neon Postgres (production) + Drizzle, lazy singleton
     auth.ts                  scrypt hashing, httpOnly sessions
     content-audit.ts         subject-aware integrity gate
 scripts/
@@ -187,8 +199,8 @@ scripts/
   seed-demo.mjs              demo account + evidence
 ```
 
-**Stack:** Next.js 15 App Router, TypeScript, Tailwind, PGlite (embedded Postgres) + Drizzle ORM,
-mathjs, Zod. No Python sidecar, no runtime LLM grading.
+**Stack:** Next.js 15 App Router, TypeScript, Tailwind, PGlite locally / Neon Postgres in production
++ Drizzle ORM, mathjs, Zod. No Python sidecar, no runtime LLM grading.
 
 ### Answer checking
 
@@ -281,13 +293,17 @@ prerequisites. A red audit is a failing product.
 
 ## Deployment notes (read before shipping)
 
-- PGlite is **single-process and file-persisted**. Run exactly one instance and mount
-  `platform/data` on a persistent volume. It is not safe behind a multi-instance serverless
-  deployment.
-- For a real multi-user launch, swap the Drizzle driver to hosted Postgres. The schema and engine
-  are already driver-agnostic; only `lib/db` changes.
+- Without `DATABASE_URL`, PGlite is **single-process and file-persisted** and only suitable for
+  local development or a single self-hosted instance with a mounted persistent volume. It is not
+  safe behind a multi-instance serverless deployment.
+- With `DATABASE_URL`, `lib/db` uses Neon's serverless HTTP driver (TLS handled by Neon). Set
+  `DATABASE_URL` in the host's environment variables — never commit it or prefix it with
+  `NEXT_PUBLIC_`. Use least-privilege runtime credentials and run `npm run db:migrate` with
+  migration credentials before deploying. Keep PGlite as the zero-config local fallback.
+- The schema and engine stay driver-agnostic; new schema changes go in `drizzle/` as numbered `.sql`
+  files using `--> statement-breakpoint` between statements.
 - Sessions are scrypt-hashed passwords plus httpOnly cookies. Before public launch add rate
-  limiting, email verification, password reset, guardian-consent records and audit logging.
+  limiting, email verification, password reset, guardian-consent verification and audit logging.
 - Content is authored in-repo and reviewed. Do not generate items at runtime; add them to
   `src/content/*.ts` and let the audit prove every canonical answer.
 

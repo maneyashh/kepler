@@ -84,7 +84,7 @@ the student-only platform in `platform/` replaces it, while the demo stays runna
 
 | Path | What it is |
 | --- | --- |
-| `platform/` | The v2 student platform (Next.js 15, PGlite, Drizzle, mathjs) |
+| `platform/` | The v2 student platform (Next.js 15, PGlite locally / Neon Postgres in production, Drizzle, mathjs) |
 | `src/`, `docs/`, `scripts/` | The v1 demo, its assets and its audits |
 | `PITCH.md` | The original product thesis |
 
