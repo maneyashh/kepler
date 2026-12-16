@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Database, Download, ShieldCheck, UserRound } from "lucide-react";
+import { Database, Download, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { requireOnboarded } from "@/lib/auth";
 import { db, ready, schema } from "@/lib/db";
 import { DeleteAccountPanel } from "@/components/account-controls";
+import { PasswordForm } from "@/components/password-form";
 
 export const metadata = { title: "Account & data — Kepler" };
 
@@ -62,6 +63,17 @@ export default async function AccountPage() {
             Target exam date: <span className="font-semibold text-mute">{user.examDate}</span>
           </p>
         )}
+      </section>
+
+      <section className="panel p-6 sm:p-8">
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+          <KeyRound size={18} className="text-accent" /> Change password
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-mute">
+          Confirm your current password to choose a new one. Every other session is signed out, so
+          a lost laptop or shared browser cannot keep using your account.
+        </p>
+        <PasswordForm />
       </section>
 
       <section className="panel p-6 sm:p-8">

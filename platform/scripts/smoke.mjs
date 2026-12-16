@@ -59,6 +59,7 @@ async function json(response) {
 const jar = makeJar();
 const email = `smoke.${Date.now()}@kepler.test`;
 const password = "kepler-test-123";
+const newPassword = "kepler-test-456";
 const clientIp = `smoke-${Date.now()}`;
 
 console.log(`\nKepler smoke test → ${BASE}\n`);
@@ -647,8 +648,10 @@ let paperQuestions = [];
   const html = await page.text();
   check("account page renders", page.status === 200, `status ${page.status}`);
   check(
-    "account page offers export and deletion",
-    html.includes("Export my data") && html.includes("Remove my account"),
+    "account page offers export, password change and deletion",
+    html.includes("Export my data") &&
+      html.includes("Change password") &&
+      html.includes("Remove my account"),
   );
 
   const exported = await request(jar, "/api/account/export");
@@ -699,14 +702,55 @@ let paperQuestions = [];
   check("signed-out /app redirects after logout", after.status >= 300 && after.status < 400);
 }
 
-// 18. Account deletion removes the user and their data
+// 18. Password change revokes other sessions
 {
   const relogin = await request(jar, "/api/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
-  check("deleted-account test can sign back in", relogin.status === 200, `status ${relogin.status}`);
+  check("password-change test can sign back in", relogin.status === 200, `status ${relogin.status}`);
 
+  const otherJar = makeJar();
+  const second = await request(otherJar, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  check("second device session starts", second.status === 200, `status ${second.status}`);
+
+  const wrong = await request(jar, "/api/account/password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword: "not-the-password", newPassword }),
+  });
+  check("password change rejects a wrong current password", wrong.status === 401, `status ${wrong.status}`);
+
+  const changed = await request(jar, "/api/account/password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword: password, newPassword }),
+  });
+  check("password change succeeds", changed.status === 200, `status ${changed.status}`);
+
+  const stillIn = await request(jar, "/app");
+  check("password change keeps this device signed in", stillIn.status === 200, `status ${stillIn.status}`);
+
+  const revoked = await request(otherJar, "/app");
+  check("password change revokes other sessions", revoked.status >= 300 && revoked.status < 400, `status ${revoked.status}`);
+
+  const oldLogin = await request(null, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  check("old password stops working", oldLogin.status === 401, `status ${oldLogin.status}`);
+
+  const newJar = makeJar();
+  const newLogin = await request(newJar, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password: newPassword }),
+  });
+  check("new password works", newLogin.status === 200, `status ${newLogin.status}`);
+}
+
+// 19. Account deletion removes the user and their data
+{
   const wrong = await request(jar, "/api/account/delete", {
     method: "POST",
     body: JSON.stringify({ password: "not-the-password", confirmation: "DELETE" }),
@@ -715,7 +759,7 @@ let paperQuestions = [];
 
   const removed = await request(jar, "/api/account/delete", {
     method: "POST",
-    body: JSON.stringify({ password, confirmation: "DELETE" }),
+    body: JSON.stringify({ password: newPassword, confirmation: "DELETE" }),
   });
   check("account deletion succeeds", removed.status === 200, `status ${removed.status}`);
 
@@ -727,7 +771,7 @@ let paperQuestions = [];
 
   const loginAfter = await request(null, "/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password: newPassword }),
   });
   check("deleted account cannot sign in", loginAfter.status === 401, `status ${loginAfter.status}`);
 }

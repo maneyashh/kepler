@@ -146,7 +146,7 @@ Migrations are plain SQL split with `--> statement-breakpoint`, tracked in `sche
 | `/app/practice/paper` | Maths and Science paper catalogue with the timer explainer |
 | `/app/practice/paper/[paperId]` | Timed paper: reading lock, writing countdown, autosave, marking scheme |
 | `/app/progress` | Coverage, accuracy, practice pace, consistency, heatmap and per-chapter insight |
-| `/app/account` | Profile, guardian consent status, JSON data export and permanent account deletion |
+| `/app/account` | Profile, guardian consent status, password change, JSON data export and permanent account deletion |
 
 ---
 
@@ -162,7 +162,7 @@ src/
       progress/              activity, readiness, heatmap
     api/
       auth/                  signup, login, logout (Postgres-backed rate limits)
-      account/               data export and permanent account deletion
+      account/               data export, password change and permanent deletion
       onboarding, settings
       practice               random chapter set selection
       quiz/answer            auto-marked MCQ attempt
@@ -199,7 +199,7 @@ src/
     rate-limit.ts            Postgres-backed, hashed per-IP and per-account buckets
     content-audit.ts         subject-aware integrity gate
 scripts/
-  smoke.mjs                  136 end-to-end API checks
+  smoke.mjs                  143 end-to-end API checks
   backup.mjs                 encrypted off-platform backup + verification
   restore-backup.mjs         conflict-safe restore into a migrated database
   visual-check.mjs           screenshots, overflow, axe (Maths and Science pages)
@@ -290,8 +290,9 @@ rejection, every core page, Maths and Science notes content, the paper catalogue
 blueprints, the full paper lifecycle (reading window, writing window, autosave, submit, hidden
 after submission), long-form paper quality checks (multi-part stems and board-problem provenance),
 the Kepler Master Paper lifecycle, the Science paper lifecycle, the marking scheme, progress pace
-analytics, account export, login rate limiting and permanent account deletion. The suite removes
-the account it creates, so it leaves no test student behind.
+analytics, account export, login rate limiting, password change with session revocation and
+permanent account deletion. The suite removes the account it creates, so it leaves no test student
+behind.
 
 `/api/health` returns the content audit: duplicates, missing hints or solutions, maths canonical
 answers that do not verify, Science MCQ option integrity, bad chapter/concept links and unknown
@@ -309,9 +310,12 @@ prerequisites. A red audit is a failing product.
 - **Delete** verifies the password, rate-limits guesses, then removes the user and their data.
   Sessions, settings, consent, mastery, runs, answers, paper attempts and events cascade from the
   user row; `events` also has a real `ON DELETE CASCADE` foreign key now.
+- **Change password** confirms the current password, revokes every existing session and issues a
+  fresh cookie to the current device, so a stolen session stops working.
 
-Login, signup and deletion use Postgres-backed buckets rather than in-memory counters, so limits
-survive serverless instances. Bucket keys are SHA-256 hashes of the IP or email, not raw values.
+Login, signup, password changes and deletion use Postgres-backed buckets rather than in-memory
+counters, so limits survive serverless instances. Bucket keys are SHA-256 hashes of the IP or
+email, not raw values, and each action gets its own bucket namespace.
 A successful login clears that account's failed-login counter. A missing account still pays the
 scrypt cost, so response timing does not reveal which emails exist. The app also sets
 `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and
@@ -352,10 +356,10 @@ secrets. The workflow does not print either value.
   deploying. Keep PGlite as the zero-config local fallback.
 - The schema and engine stay driver-agnostic; new schema changes go in `drizzle/` as numbered `.sql`
   files using `--> statement-breakpoint` between statements.
-- Passwords are scrypt-hashed and sessions are httpOnly cookies. Rate limiting, account export and
-  deletion, encrypted backups and cascade cleanup are implemented. Before a public launch with real
-  minors, still add email verification, password reset, verifiable guardian consent and audit
-  logging.
+- Passwords are scrypt-hashed and sessions are httpOnly cookies. Rate limiting, password change
+  with session revocation, account export and deletion, encrypted backups and cascade cleanup are
+  implemented. Before a public launch with real minors, still add email verification, password
+  reset, verifiable guardian consent and audit logging.
 - Content is authored in-repo and reviewed. Do not generate items at runtime; add them to
   `src/content/*.ts` and let the audit prove every canonical answer.
 
