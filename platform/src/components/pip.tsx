@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type PipMood =
@@ -22,24 +22,27 @@ type Props = {
   title?: string;
 };
 
-/** A soft four-point sparkle used for the star buddy and celebratory confetti. */
+const INK = "#1A2540";
+const SPARK = "#8FE7FF";
+const RING = "#E4B45C";
+
+/** A four-point sparkle with pinched arms, used for quiet accents. */
 function sparkle(cx: number, cy: number, r: number) {
-  const k = r * 0.26;
-  return `M${cx} ${cy - r} L${cx + k} ${cy - k} L${cx + r} ${cy} L${cx + k} ${cy + k} L${cx} ${cy + r} L${cx - k} ${cy + k} L${cx - r} ${cy} L${cx - k} ${cy - k} Z`;
+  const k = r * 0.2;
+  return [
+    `M${cx} ${cy - r}`,
+    `Q${cx + k} ${cy - k} ${cx + r} ${cy}`,
+    `Q${cx + k} ${cy + k} ${cx} ${cy + r}`,
+    `Q${cx - k} ${cy + k} ${cx - r} ${cy}`,
+    `Q${cx - k} ${cy - k} ${cx} ${cy - r}`,
+    "Z",
+  ].join(" ");
 }
 
-/** A rounded five-point star for the little gold collar tag. */
-function star(cx: number, cy: number, outer: number, inner: number) {
-  const points: string[] = [];
-  for (let i = 0; i < 10; i += 1) {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = (Math.PI / 5) * i - Math.PI / 2;
-    const x = cx + radius * Math.cos(angle);
-    const y = cy + radius * Math.sin(angle);
-    points.push(`${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`);
-  }
-  return `${points.join(" ")} Z`;
-}
+// A tall compass star with softly concave arms. The broad centre holds the
+// face; the long vertical points keep the silhouette calm rather than cute.
+const STAR =
+  "M80 22 Q82 52 91 71 Q106 80 120 82 Q106 84 91 93 Q82 112 80 142 Q78 112 69 93 Q54 84 40 82 Q54 80 69 71 Q78 52 80 22 Z";
 
 export function Pip({
   variant = "guide",
@@ -52,12 +55,9 @@ export function Pip({
   const uid = useId().replace(/[:]/g, "");
   const ids = {
     glow: `pip-glow-${uid}`,
-    head: `pip-head-${uid}`,
     body: `pip-body-${uid}`,
-    ear: `pip-ear-${uid}`,
-    tail: `pip-tail-${uid}`,
-    planet: `pip-planet-${uid}`,
   };
+
   const happy = mood === "happy" || mood === "celebrate";
   const celebrating = mood === "celebrate";
   const thinking = mood === "think";
@@ -65,118 +65,149 @@ export function Pip({
   const waving = mood === "wave";
   const listening = mood === "listen";
   const oops = mood === "oops";
-  const tilted = curious || listening;
-  const tilt = curious ? -3 : 2.6;
-  const lookX = thinking ? 1.8 : 0;
-  const lookY = thinking ? -1.6 : 0;
-  const eyeR = curious ? 7.8 : 7.3;
 
-  if (variant === "orbit") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 160 160"
-        className={cn("overflow-visible", animated && "animate-breathe", className)}
-        role={title ? "img" : undefined}
-        aria-label={title}
-        aria-hidden={title ? undefined : true}
-      >
-        <defs>
-          <radialGradient id={ids.glow} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFD27A" stopOpacity="0.34" />
-            <stop offset="64%" stopColor="#FFD27A" stopOpacity="0.09" />
-            <stop offset="100%" stopColor="#FFD27A" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={ids.planet} cx="34%" cy="28%" r="78%">
-            <stop offset="0%" stopColor="#F2FFFC" />
-            <stop offset="38%" stopColor="#8DF0E4" />
-            <stop offset="76%" stopColor="#45A9D8" />
-            <stop offset="100%" stopColor="#1D4E7C" />
-          </radialGradient>
-        </defs>
+  const tilt = curious ? -2.4 : listening ? 1.6 : waving ? 2 : 0;
+  const glanceX = thinking ? 1.1 : curious ? 1.5 : 0;
+  const glanceY = thinking ? -1.4 : curious ? -0.4 : 0;
 
-        <circle cx="80" cy="84" r="72" fill={`url(#${ids.glow})`} />
-        <ellipse
-          cx="80"
-          cy="86"
-          rx="62"
-          ry="19"
-          fill="none"
-          stroke="#F2C66D"
-          strokeWidth="2.6"
-          opacity="0.85"
-          transform="rotate(-16 80 86)"
-        />
-        <circle cx="80" cy="83" r="38" fill={`url(#${ids.planet})`} />
-        <ellipse
-          cx="63"
-          cy="62"
-          rx="14"
-          ry="8.5"
-          fill="#FFFFFF"
-          opacity="0.3"
-          transform="rotate(-28 63 62)"
-        />
-        <circle cx="97" cy="72" r="5" fill="#FFFFFF" opacity="0.14" />
+  let brows: ReactNode = (
+    <g fill="none" stroke={INK} strokeLinecap="round" opacity="0.45">
+      <path d="M66.8 75.1 Q70.8 74.5 74.8 75.1" strokeWidth="1.3" />
+      <path d="M85.2 75.1 Q89.2 74.5 93.2 75.1" strokeWidth="1.3" />
+    </g>
+  );
+  if (thinking) {
+    brows = (
+      <g fill="none" stroke={INK} strokeLinecap="round" opacity="0.5">
+        <path d="M66.8 75.5 Q70.8 74.9 74.8 75.5" strokeWidth="1.3" />
+        <path d="M85.2 74.3 Q89.2 72.9 93.2 74.3" strokeWidth="1.3" />
+      </g>
+    );
+  } else if (curious) {
+    brows = (
+      <g fill="none" stroke={INK} strokeLinecap="round" opacity="0.5">
+        <path d="M66.8 75.1 Q70.8 74.5 74.8 75.1" strokeWidth="1.3" />
+        <path d="M85.2 73.9 Q89.2 72 93.2 73.9" strokeWidth="1.3" />
+      </g>
+    );
+  } else if (happy) {
+    brows = (
+      <g fill="none" stroke={INK} strokeLinecap="round" opacity="0.45">
+        <path d="M66.8 74.5 Q70.8 73.2 74.8 74.5" strokeWidth="1.4" />
+        <path d="M85.2 74.5 Q89.2 73.2 93.2 74.5" strokeWidth="1.4" />
+      </g>
+    );
+  }
 
-        <ellipse cx="55" cy="92" rx="6.2" ry="3.5" fill="#FF9A86" opacity="0.36" />
-        <ellipse cx="105" cy="92" rx="6.2" ry="3.5" fill="#FF9A86" opacity="0.36" />
-
-        {happy ? (
-          <g fill="none" stroke="#13324E" strokeWidth="3.6" strokeLinecap="round">
-            <path d="M62 82 Q69 73 76 82" />
-            <path d="M84 82 Q91 73 98 82" />
-          </g>
-        ) : (
-          <g
-            className={cn(animated && !happy && "animate-blink")}
-            style={{ transformOrigin: "80px 82px" }}
-          >
-            <circle cx="67" cy="81" r="4.8" fill="#13324E" />
-            <circle cx="93" cy="81" r="4.8" fill="#13324E" />
-            <circle cx="65.3" cy="79.2" r="1.7" fill="#FFFFFF" />
-            <circle cx="91.3" cy="79.2" r="1.7" fill="#FFFFFF" />
-          </g>
-        )}
-
-        {happy ? (
-          <>
-            <path d="M69 90 Q80 102 91 90 Z" fill="#13324E" />
-            <path d="M74 95 Q80 99 86 95 Q80 97 74 95 Z" fill="#FF9A9A" />
-          </>
-        ) : (
-          <path
-            d="M72 91 Q80 97 88 91"
-            fill="none"
-            stroke="#13324E"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
-        )}
-
+  let eyes: ReactNode;
+  if (happy) {
+    eyes = (
+      <g fill="none" stroke={INK} strokeWidth="2.7" strokeLinecap="round">
+        <path d="M66.2 82.4 Q71.2 76.3 76.2 82.4" />
+        <path d="M83.8 82.4 Q88.8 76.3 93.8 82.4" />
+      </g>
+    );
+  } else if (oops) {
+    eyes = (
+      <g>
+        <ellipse cx="70.8" cy="82.1" rx="3" ry="3.4" fill={INK} />
+        <path d="M85.2 80.4 L92 83.6" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
         <path
-          className={cn(animated && "animate-twinkle")}
-          d={sparkle(140, 67, 6.5)}
-          fill="#FFD166"
+          d="M84.6 75.6 Q88.6 74 92.6 76.1"
+          fill="none"
+          stroke={INK}
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          opacity="0.65"
         />
-        <circle
-          className={cn(animated && "animate-twinkle")}
-          style={{ animationDelay: "0.8s" }}
-          cx="24"
-          cy="68"
-          r="2.4"
-          fill="#FFD166"
+      </g>
+    );
+  } else {
+    eyes = (
+      <g
+        className={cn(animated && "animate-blink")}
+        style={{ transformOrigin: "80px 81px" }}
+      >
+        <path
+          d={`M${66.8 + glanceX} ${80.6 + glanceY} Q${70.8 + glanceX} ${77.8 + glanceY} ${74.8 + glanceX} ${80.6 + glanceY} Q${74.3 + glanceX} ${84.6 + glanceY} ${70.8 + glanceX} ${84.6 + glanceY} Q${67.3 + glanceX} ${84.6 + glanceY} ${66.8 + glanceX} ${80.6 + glanceY} Z`}
+          fill={INK}
         />
-        <circle
-          className={cn(animated && "animate-twinkle")}
-          style={{ animationDelay: "1.4s" }}
-          cx="122"
-          cy="128"
-          r="2"
-          fill="#A9BEFF"
+        <path
+          d={`M${85.2 + glanceX} ${80.6 + glanceY} Q${89.2 + glanceX} ${77.8 + glanceY} ${93.2 + glanceX} ${80.6 + glanceY} Q${92.7 + glanceX} ${84.6 + glanceY} ${89.2 + glanceX} ${84.6 + glanceY} Q${85.7 + glanceX} ${84.6 + glanceY} ${85.2 + glanceX} ${80.6 + glanceY} Z`}
+          fill={INK}
         />
-      </svg>
+        <ellipse
+          cx={69.9 + glanceX}
+          cy={80.1 + glanceY}
+          rx="0.9"
+          ry="0.7"
+          fill="#FFF9EC"
+          opacity="0.7"
+        />
+        <ellipse
+          cx={88.3 + glanceX}
+          cy={80.1 + glanceY}
+          rx="0.9"
+          ry="0.7"
+          fill="#FFF9EC"
+          opacity="0.7"
+        />
+      </g>
+    );
+  }
+
+  let mouth: ReactNode;
+  if (celebrating) {
+    mouth = <path d="M72.5 90 Q80 99.8 87.5 90 Z" fill={INK} />;
+  } else if (happy) {
+    mouth = (
+      <path
+        d="M73.8 90.4 Q80 96.4 86.2 90.4"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+    );
+  } else if (oops) {
+    mouth = (
+      <path
+        d="M75.8 92.6 Q80 90.6 84.2 92.6"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    );
+  } else if (thinking) {
+    mouth = (
+      <path
+        d="M76.2 92.2 Q80 93 83.8 92.2"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    );
+  } else if (curious) {
+    mouth = (
+      <path
+        d="M76.4 91.6 Q80 94.2 83.6 91.6"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
+    );
+  } else {
+    mouth = (
+      <path
+        d="M74.6 91.4 Q80 94.8 85.4 91.4"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
     );
   }
 
@@ -192,381 +223,122 @@ export function Pip({
     >
       <defs>
         <radialGradient id={ids.glow} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FFD27A" stopOpacity="0.34" />
-          <stop offset="64%" stopColor="#FFD27A" stopOpacity="0.09" />
-          <stop offset="100%" stopColor="#FFD27A" stopOpacity="0" />
+          <stop offset="0%" stopColor="#F4C972" stopOpacity="0.2" />
+          <stop offset="58%" stopColor="#F4C972" stopOpacity="0.055" />
+          <stop offset="100%" stopColor="#F4C972" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id={ids.head} cx="36%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#FFFDF8" />
-          <stop offset="55%" stopColor="#FFEBCB" />
-          <stop offset="100%" stopColor="#FFD7A2" />
-        </radialGradient>
-        <linearGradient id={ids.body} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#FFF8EC" />
-          <stop offset="100%" stopColor="#FFD99E" />
-        </linearGradient>
-        <linearGradient id={ids.ear} x1="0" y1="0" x2="0.6" y2="1">
-          <stop offset="0%" stopColor="#FFC978" />
-          <stop offset="100%" stopColor="#F59A2E" />
-        </linearGradient>
-        <linearGradient id={ids.tail} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFD27A" />
-          <stop offset="100%" stopColor="#F49B32" />
+        <linearGradient id={ids.body} x1="0.2" y1="0" x2="0.78" y2="1">
+          <stop offset="0%" stopColor="#FFF9E9" />
+          <stop offset="46%" stopColor="#FBE3AC" />
+          <stop offset="100%" stopColor="#EAB25A" />
         </linearGradient>
       </defs>
 
-      {/* warm, soft halo */}
-      <circle cx="80" cy="84" r="72" fill={`url(#${ids.glow})`} />
+      <circle cx="80" cy="84" r="74" fill={`url(#${ids.glow})`} />
 
-      {/* tail with a fluffy cream tip */}
-      <g className={cn(animated && "animate-tail")} style={{ transformOrigin: "108px 124px" }}>
-        <path
-          d="M108 122 C134 128 150 114 142 96"
-          fill="none"
-          stroke={`url(#${ids.tail})`}
-          strokeWidth="11"
-          strokeLinecap="round"
-        />
-        <circle cx="142" cy="96" r="7.8" fill="#FFF6E4" stroke="#E8A45F" strokeWidth="1.4" />
-      </g>
-
-      {/* body + little paws */}
-      <ellipse
-        cx="80"
-        cy="121"
-        rx="30"
-        ry="22"
-        fill={`url(#${ids.body})`}
-        stroke="#E8A45F"
-        strokeWidth="1.6"
-      />
-      <ellipse cx="80" cy="124" rx="17" ry="11" fill="#FFFDF8" opacity="0.78" />
-      <ellipse cx="64" cy="139" rx="8.5" ry="5.6" fill="#FFF8EC" stroke="#E8A45F" strokeWidth="1.4" />
-      <ellipse cx="96" cy="139" rx="8.5" ry="5.6" fill="#FFF8EC" stroke="#E8A45F" strokeWidth="1.4" />
-      <path
-        d="M61 138.5 v3 M67 138.5 v3 M93 138.5 v3 M99 138.5 v3"
-        stroke="#E8A45F"
-        strokeWidth="1"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-
-      {/* head, ears and face */}
-      <g transform={tilted ? `rotate(${tilt} 80 102)` : undefined}>
-        <g className={cn(animated && "animate-ear")} style={{ transformOrigin: "52px 46px" }}>
-          <path
-            d="M45 50 C39 35 39 20 47 14 C55 11 68 22 76 36 Z"
-            fill={`url(#${ids.ear})`}
-            stroke="#E08E39"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M51 42 C47 32 47 23 51 20 C57 21 64 28 68 35 Z"
-            fill="#FFB49E"
-            opacity="0.85"
-          />
-        </g>
-        <g
-          className={cn(animated && "animate-ear")}
-          style={{ transformOrigin: "108px 46px", animationDelay: "0.4s" }}
-        >
-          <path
-            d="M115 50 C121 35 121 20 113 14 C105 11 92 22 84 36 Z"
-            fill={`url(#${ids.ear})`}
-            stroke="#E08E39"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M109 42 C113 32 113 23 109 20 C103 21 96 28 92 35 Z"
-            fill="#FFB49E"
-            opacity="0.85"
-          />
-        </g>
-
-        <circle
+      {/* A thin armillary ring, mostly behind the star. */}
+      <g opacity={celebrating ? 0.95 : 0.7} transform="rotate(-16 80 86)">
+        <ellipse cx="80" cy="86" rx="62" ry="16" fill="none" stroke={RING} strokeWidth="1.2" />
+        <ellipse
           cx="80"
-          cy="68"
-          r="41"
-          fill={`url(#${ids.head})`}
-          stroke="#E8A45F"
-          strokeWidth="1.6"
+          cy="86"
+          rx="57"
+          ry="13"
+          fill="none"
+          stroke="#F4D08A"
+          strokeWidth="0.6"
+          opacity="0.55"
         />
-        <ellipse cx="80" cy="88" rx="24" ry="15" fill="#FFFFFF" opacity="0.38" />
-
-        {/* soft whiskers */}
-        <g stroke="#D99352" strokeWidth="1.4" strokeLinecap="round" opacity="0.68">
-          <path d="M43 77 L31 75" />
-          <path d="M43 84 L31 85" />
-          <path d="M117 77 L129 75" />
-          <path d="M117 84 L129 85" />
-        </g>
-
-        {/* rosy cheeks */}
-        <ellipse cx="49" cy="82" rx="7.5" ry="4.2" fill="#FF8E78" opacity="0.36" />
-        <ellipse cx="111" cy="82" rx="7.5" ry="4.2" fill="#FF8E78" opacity="0.36" />
-
-        {/* eyes */}
-        {happy ? (
-          <g fill="none" stroke="#22304C" strokeWidth="3.8" strokeLinecap="round">
-            <path d="M56 67 Q63 57 70 67" />
-            <path d="M90 67 Q97 57 104 67" />
-          </g>
-        ) : oops ? (
-          <g>
-            <circle cx="63" cy="67" r={eyeR} fill="#22304C" />
-            <circle cx="60.4" cy="64" r="2.6" fill="#FFFFFF" />
-            <circle cx="66.4" cy="70" r="1.2" fill="#FFFFFF" opacity="0.9" />
-            <path
-              d="M89 68 Q96 59 103 68"
-              fill="none"
-              stroke="#22304C"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-            />
-          </g>
-        ) : (
-          <g
-            className={cn(animated && "animate-blink")}
-            style={{ transformOrigin: "80px 68px" }}
-          >
-            <circle cx={63 + lookX} cy={67 + lookY} r={eyeR} fill="#22304C" />
-            <circle cx={97 + lookX} cy={67 + lookY} r={eyeR} fill="#22304C" />
-            <circle cx={60.4 + lookX} cy={64 + lookY} r="2.7" fill="#FFFFFF" />
-            <circle cx={94.4 + lookX} cy={64 + lookY} r="2.7" fill="#FFFFFF" />
-            <circle cx={66.4 + lookX} cy={70 + lookY} r="1.2" fill="#FFFFFF" opacity="0.9" />
-            <circle cx={100.4 + lookX} cy={70 + lookY} r="1.2" fill="#FFFFFF" opacity="0.9" />
-          </g>
-        )}
-
-        {/* nose */}
-        <path
-          d="M76.2 77.4 Q80 74.8 83.8 77.4 Q81.4 80.8 80 81.4 Q78.6 80.8 76.2 77.4 Z"
-          fill="#EE7F5B"
-        />
-
-        {/* mouth */}
-        {celebrating ? (
-          <>
-            <path d="M80 81.4 V83" stroke="#5B3424" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M67 83 Q80 100 93 83 Z" fill="#5B3424" />
-            <path d="M73 92 Q80 98 87 92 Q80 95 73 92 Z" fill="#FF9A9A" />
-          </>
-        ) : mood === "happy" ? (
-          <>
-            <path d="M80 81.4 V83.5" stroke="#5B3424" strokeWidth="2.1" strokeLinecap="round" />
-            <path d="M69 83.5 Q80 97 91 83.5 Z" fill="#5B3424" />
-            <path d="M74.5 91 Q80 95.5 85.5 91 Q80 93 74.5 91 Z" fill="#FF9A9A" />
-          </>
-        ) : curious ? (
-          <>
-            <path d="M80 81.4 V84" stroke="#5B3424" strokeWidth="2.1" strokeLinecap="round" />
-            <circle cx="80" cy="87" r="3.9" fill="#5B3424" />
-          </>
-        ) : thinking ? (
-          <>
-            <path d="M80 81.4 V84" stroke="#5B3424" strokeWidth="2.1" strokeLinecap="round" />
-            <circle cx="80" cy="86.5" r="2.9" fill="#5B3424" />
-          </>
-        ) : (
-          <>
-            <path d="M80 81.4 V84.4" stroke="#5B3424" strokeWidth="2.2" strokeLinecap="round" />
-            <path
-              d="M72 84.4 Q76 89.2 80 85.2 Q84 89.2 88 84.4"
-              fill="none"
-              stroke="#5B3424"
-              strokeWidth="2.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </>
-        )}
       </g>
 
-      {/* teal collar with a gold star tag */}
-      <path
-        d="M52 100 Q80 114 108 100"
-        fill="none"
-        stroke="#0F766E"
-        strokeWidth="8.2"
-        strokeLinecap="round"
-        opacity="0.35"
-      />
-      <path
-        d="M52 100 Q80 113 108 100"
-        fill="none"
-        stroke="#5EEAD4"
-        strokeWidth="5.6"
-        strokeLinecap="round"
-      />
-      <path
-        d={star(80, 113.5, 7.2, 3.2)}
-        fill="#FFD166"
-        stroke="#D99A22"
-        strokeWidth="1"
-        strokeLinejoin="round"
-      />
-
-      {/* raised paw when waving */}
-      {waving && (
-        <g className={cn(animated && "animate-floaty")} style={{ transformOrigin: "46px 108px" }}>
-          <ellipse
-            cx="46"
-            cy="110"
-            rx="11"
-            ry="6.2"
-            transform="rotate(-42 46 110)"
-            fill="#FFF8EC"
-            stroke="#E8A45F"
-            strokeWidth="1.5"
-          />
-          <ellipse
-            cx="36"
-            cy="100"
-            rx="7.2"
-            ry="6.4"
-            fill="#FFF8EC"
-            stroke="#E8A45F"
-            strokeWidth="1.5"
-          />
-          <circle cx="36" cy="100.5" r="2.6" fill="#FFA98E" opacity="0.75" />
-          <path
-            d="M32.2 96.8 l1.2 2 M36 95.6 v2.2 M39.4 96.8 l-1 2"
-            stroke="#E8A45F"
-            strokeWidth="1.1"
-            strokeLinecap="round"
-            opacity="0.7"
-          />
-          <g
-            stroke="#5EEAD4"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.85"
-            fill="none"
-          >
-            <path d="M22 89 Q17 95 18 102" />
-            <path d="M20 108 Q20 113 23 117" />
-          </g>
+      {variant === "orbit" && (
+        <g opacity="0.35">
+          <path d="M22 47 L32 36 L43 41" fill="none" stroke="#F4D08A" strokeWidth="0.8" />
+          <circle cx="22" cy="47" r="1.6" fill="#F4D08A" />
+          <circle cx="32" cy="36" r="1.2" fill={SPARK} />
+          <circle cx="43" cy="41" r="1.4" fill="#F4D08A" />
         </g>
       )}
 
-      {/* both paws up when celebrating */}
-      {celebrating && (
-        <>
-          <g
-            className={cn(animated && "animate-floaty")}
-            style={{ transformOrigin: "46px 108px" }}
-          >
-            <ellipse
-              cx="46"
-              cy="110"
-              rx="11"
-              ry="6.2"
-              transform="rotate(-42 46 110)"
-              fill="#FFF8EC"
-              stroke="#E8A45F"
-              strokeWidth="1.5"
-            />
-            <ellipse
-              cx="36"
-              cy="100"
-              rx="7.2"
-              ry="6.4"
-              fill="#FFF8EC"
-              stroke="#E8A45F"
-              strokeWidth="1.5"
-            />
-            <circle cx="36" cy="100.5" r="2.6" fill="#FFA98E" opacity="0.75" />
-          </g>
-          <g
-            className={cn(animated && "animate-floaty")}
-            style={{ transformOrigin: "116px 108px", animationDelay: "0.3s" }}
-          >
-            <ellipse
-              cx="114"
-              cy="110"
-              rx="11"
-              ry="6.2"
-              transform="rotate(42 114 110)"
-              fill="#FFF8EC"
-              stroke="#E8A45F"
-              strokeWidth="1.5"
-            />
-            <ellipse
-              cx="124"
-              cy="100"
-              rx="7.2"
-              ry="6.4"
-              fill="#FFF8EC"
-              stroke="#E8A45F"
-              strokeWidth="1.5"
-            />
-            <circle cx="124" cy="100.5" r="2.6" fill="#FFA98E" opacity="0.75" />
-          </g>
-        </>
-      )}
+      <g transform={tilt ? `rotate(${tilt} 80 84)` : undefined}>
+        <path d={STAR} fill={`url(#${ids.body})`} stroke="#C78B36" strokeWidth="1.4" strokeLinejoin="round" />
 
-      {/* a little gold star friend, always nearby */}
-      <path
-        className={cn(animated && "animate-twinkle")}
-        style={{ animationDuration: "4.6s" }}
-        d={sparkle(26, 34, 8.4)}
-        fill="#FFD166"
-      />
-
-      {/* extra sparkle for joyful moods */}
-      {(mood === "happy" || waving || oops) && (
+        {/* Paper-cut facet: one quiet highlight on the upper-left edge. */}
         <path
-          className={cn(animated && "animate-twinkle")}
-          style={{ animationDelay: "0.4s" }}
-          d={sparkle(134, 32, 5.2)}
-          fill="#5EEAD4"
+          d="M82 32 Q76 58 70 72 Q58 78 44 83"
+          fill="none"
+          stroke="#FFFDF4"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.35"
         />
+        <path
+          d="M81 133 Q89 109 100 92"
+          fill="none"
+          stroke="#B97A28"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.16"
+        />
+
+        {brows}
+        {eyes}
+        {mouth}
+      </g>
+
+      {/* A small companion light riding the ring. */}
+      <g
+        className={cn(animated && "animate-floaty")}
+        style={{ animationDuration: "7s" }}
+      >
+        <circle cx="139" cy="69" r="7" fill={SPARK} opacity="0.12" />
+        <circle cx="139" cy="69" r="2.8" fill={SPARK} />
+        <circle cx="138.1" cy="68.1" r="1" fill="#FFFFFF" opacity="0.9" />
+      </g>
+
+      {thinking && (
+        <g fill={SPARK}>
+          <circle cx="123" cy="48" r="3.2" opacity="0.9" />
+          <circle cx="132" cy="39" r="2.4" opacity="0.62" />
+          <circle cx="140" cy="31" r="1.7" opacity="0.4" />
+        </g>
       )}
 
-      {/* celebratory confetti */}
+      {listening && (
+        <g fill="none" stroke={SPARK} strokeLinecap="round">
+          <path d="M34 76 Q27.5 86 34 96" strokeWidth="1.4" opacity="0.55" />
+          <path d="M27 71 Q18.5 86 27 101" strokeWidth="1.2" opacity="0.32" />
+        </g>
+      )}
+
+      {waving && (
+        <g className={cn(animated && "animate-twinkle")} style={{ animationDuration: "4.4s" }}>
+          <path d={sparkle(31, 45, 6)} fill={SPARK} />
+          <path d={sparkle(21, 57, 3.4)} fill="#F4D08A" opacity="0.8" />
+        </g>
+      )}
+
       {celebrating && (
         <g>
           <path
             className={cn(animated && "animate-twinkle")}
-            style={{ animationDelay: "0.25s" }}
-            d={sparkle(132, 32, 5.5)}
-            fill="#5EEAD4"
+            style={{ animationDelay: "0.2s" }}
+            d={sparkle(131, 36, 5.6)}
+            fill="#F4D08A"
           />
           <path
             className={cn(animated && "animate-twinkle")}
             style={{ animationDelay: "0.7s" }}
-            d={sparkle(128, 136, 4.6)}
-            fill="#FFD166"
+            d={sparkle(26, 62, 4)}
+            fill={SPARK}
           />
-          <circle
+          <path
             className={cn(animated && "animate-twinkle")}
-            style={{ animationDelay: "0.5s" }}
-            cx="20"
-            cy="112"
-            r="2.4"
-            fill="#5EEAD4"
-            opacity="0.9"
+            style={{ animationDelay: "1.1s" }}
+            d={sparkle(136, 117, 3.4)}
+            fill={SPARK}
+            opacity="0.85"
           />
-          <circle
-            className={cn(animated && "animate-twinkle")}
-            style={{ animationDelay: "1s" }}
-            cx="148"
-            cy="126"
-            r="2.1"
-            fill="#FFD166"
-            opacity="0.9"
-          />
-        </g>
-      )}
-
-      {/* thinking dots */}
-      {thinking && (
-        <g fill="#5EEAD4">
-          <circle cx="124" cy="47" r="3.2" opacity="0.95" />
-          <circle cx="135" cy="38" r="2.5" opacity="0.72" />
-          <circle cx="144" cy="31" r="1.9" opacity="0.52" />
         </g>
       )}
     </svg>
